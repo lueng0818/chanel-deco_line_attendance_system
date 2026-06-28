@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChannelDeco 伽宜諾 | Threads 社群監測儀表板</title>
+<style>
+  :root{
+    --primary:#2C5F4A;--primary-light:#4A8C6F;--accent:#E8A87C;--accent2:#F4D4B8;
+    --bg:#F9F6F2;--card:#FFFFFF;--text:#2D2D2D;--text-light:#666;--border:#E5E0DA;
+    --shadow:0 2px 12px rgba(44,95,74,.08);
+    --c1:#3B82F6;--c2:#8B5CF6;--c3:#EF4444;--c4:#10B981;--c5:#F59E0B;--c6:#EC4899;--c7:#06B6D4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Noto Sans TC',-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:22px 32px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 20px rgba(44,95,74,.3)}
+  header h1{font-size:22px;font-weight:700}
+  header .sub{font-size:13px;opacity:.85;margin-top:4px}
+  header .upd{text-align:right;font-size:13px;opacity:.9}
+  header .upd strong{font-size:16px}
+  .container{max-width:1400px;margin:0 auto;padding:22px 18px}
+  .cat-summary{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:24px}
+  .cs{background:var(--card);border-radius:12px;padding:14px 8px;box-shadow:var(--shadow);text-align:center;cursor:pointer;border:2px solid transparent;transition:all .2s}
+  .cs:hover{transform:translateY(-2px)}
+  .cs.active{border-color:currentColor;background:#FAFAF8}
+  .cs .num{font-size:26px;font-weight:800}
+  .cs .lbl{font-size:11px;color:var(--text-light);margin-top:3px;font-weight:600}
+  .cs[data-kw="all"]{color:var(--primary)}
+  .cs[data-kw="軟裝設計"]{color:var(--c1)}.cs[data-kw="輕裝潢"]{color:var(--c2)}.cs[data-kw="空間佈置"]{color:var(--c4)}.cs[data-kw="室內設計"]{color:var(--c5)}.cs[data-kw="裝潢後悔"]{color:var(--c3)}.cs[data-kw="寵物宅"]{color:var(--c6)}.cs[data-kw="空間佈置靈感"]{color:var(--c7)}
+  .hot-topics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+  .ht{background:var(--card);border-radius:12px;padding:14px;box-shadow:var(--shadow);text-align:center;border-top:4px solid var(--primary-light)}
+  .ht .hn{font-size:24px;font-weight:800;color:var(--primary)}.ht .hl{font-size:11px;color:var(--text-light);margin-top:2px}.ht .htt{font-size:12px;font-weight:600;margin-top:6px;line-height:1.4}
+  .section-title{font-size:17px;font-weight:700;color:var(--primary);margin:26px 0 14px;display:flex;align-items:center;gap:8px}
+  .section-title::after{content:'';flex:1;height:2px;background:linear-gradient(to right,var(--primary-light),transparent);border-radius:2px}
+  .posts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .post-card{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow);transition:all .2s;border:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+  .post-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(44,95,74,.12)}
+  .post-card.featured{border-color:var(--accent)}
+  .post-header{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+  .post-author{font-weight:700;font-size:14px;color:var(--primary)}
+  .post-date{font-size:11px;color:var(--text-light)}
+  .post-kw{font-size:11px;padding:2px 9px;border-radius:10px;white-space:nowrap;font-weight:700;color:#fff}
+  .kw-軟裝設計{background:var(--c1)}.kw-輕裝潢{background:var(--c2)}.kw-空間佈置{background:var(--c4)}.kw-室內設計{background:var(--c5)}.kw-裝潢後悔{background:var(--c3)}.kw-寵物宅{background:var(--c6)}.kw-空間佈置靈感{background:var(--c7)}
+  .post-content{font-size:13px;line-height:1.7;color:var(--text)}
+  .post-content .trunc{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .post-badges{display:flex;flex-wrap:wrap;gap:5px}
+  .badge{font-size:11px;padding:3px 9px;border-radius:10px;font-weight:600;background:#F3F4F6;color:var(--text-light)}
+  .post-stats{display:flex;gap:12px;font-size:12px;color:var(--text-light);padding-top:8px;border-top:1px solid var(--border)}
+  .stat .val{font-weight:700;color:var(--text)}
+  .post-link a{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--primary);text-decoration:none;font-weight:600;padding:4px 10px;border:1.5px solid var(--primary);border-radius:8px;transition:all .2s}
+  .post-link a:hover{background:var(--primary);color:#fff}
+  .post-analysis{background:#F8FAF9;border-radius:8px;padding:11px;font-size:12px;line-height:1.6;border-left:3px solid var(--primary-light)}
+  .post-analysis .al{font-weight:700;color:var(--primary);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .comments-section{margin-top:2px}
+  .comments-toggle{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--primary);cursor:pointer;padding:6px 0;border:none;background:none;width:100%;text-align:left}
+  .comments-toggle .arrow{transition:transform .2s;font-size:10px;margin-left:auto}
+  .comments-toggle.open .arrow{transform:rotate(180deg)}
+  .comments-list{display:none;margin-top:6px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .comments-list.open{display:block}
+  .comment-item{padding:9px 12px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.5}
+  .comment-item:last-child{border-bottom:none}
+  .comment-item:nth-child(odd){background:#FAFAF8}
+  .comment-author{font-weight:700;color:var(--primary);margin-bottom:2px;display:flex;justify-content:space-between}
+  .comment-author .likes{font-weight:600;color:var(--text-light);font-size:11px}
+  .comment-text{color:var(--text)}
+  .strategy-box{background:linear-gradient(135deg,var(--primary),#1a3d2e);color:#fff;border-radius:16px;padding:26px;margin-top:30px;box-shadow:0 8px 32px rgba(44,95,74,.25)}
+  .strategy-box h3{font-size:17px;margin-bottom:18px}
+  .strategy-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .si{background:rgba(255,255,255,.1);border-radius:10px;padding:14px;border:1px solid rgba(255,255,255,.15)}
+  .si h4{font-size:13px;color:var(--accent);margin-bottom:7px}.si p{font-size:12px;line-height:1.7;opacity:.9}
+  @media(max-width:1100px){.posts-grid{grid-template-columns:repeat(2,1fr)}.cat-summary{grid-template-columns:repeat(4,1fr)}}
+  @media(max-width:700px){.posts-grid,.hot-topics,.strategy-grid{grid-template-columns:1fr}.cat-summary{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🏠 ChannelDeco 伽宜諾</h1>
+    <div class="sub">Threads 社群監測儀表板｜每週一自動更新</div>
+  </div>
+  <div class="upd">
+    <div>最後更新</div>
+    <strong>2026年6月22日</strong>
+    <div style="margin-top:4px;font-size:11px">共 <strong>57</strong> 則貼文｜新增留言持續補充中</div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="section-title">📂 類別篩選</div>
+  <div class="cat-summary">
+    <div class="cs active" data-kw="all" onclick="filterKw('all',this)"><div class="num">57</div><div class="lbl">全部</div></div>
+    <div class="cs" data-kw="軟裝設計" onclick="filterKw('軟裝設計',this)"><div class="num">7</div><div class="lbl">軟裝設計</div></div>
+    <div class="cs" data-kw="輕裝潢" onclick="filterKw('輕裝潢',this)"><div class="num">9</div><div class="lbl">輕裝潢</div></div>
+    <div class="cs" data-kw="空間佈置" onclick="filterKw('空間佈置',this)"><div class="num">8</div><div class="lbl">空間佈置</div></div>
+    <div class="cs" data-kw="室內設計" onclick="filterKw('室內設計',this)"><div class="num">9</div><div class="lbl">室內設計</div></div>
+    <div class="cs" data-kw="裝潢後悔" onclick="filterKw('裝潢後悔',this)"><div class="num">11</div><div class="lbl">裝潢後悔</div></div>
+    <div class="cs" data-kw="寵物宅" onclick="filterKw('寵物宅',this)"><div class="num">6</div><div class="lbl">寵物宅</div></div>
+    <div class="cs" data-kw="空間佈置靈感" onclick="filterKw('空間佈置靈感',this)"><div class="num">7</div><div class="lbl">空間佈置靈感</div></div>
+  </div>
+
+  <div class="section-title">🔥 本週最高互動</div>
+  <div class="hot-topics">
+    <div class="ht"><div class="hn">44,000</div><div class="hl">❤️ 讚數</div><div class="htt">「入住一年了，現在要我列無用設計，我大概可以列30條。」@jimmychang72</div></div>
+    <div class="ht"><div class="hn">17,000</div><div class="hl">❤️ 讚數</div><div class="htt">「請問這陽台空間可以怎麼改造」@softstar79 🔥 本週新增</div></div>
+    <div class="ht"><div class="hn">10,000</div><div class="hl">❤️ 讚數</div><div class="htt">「淋浴間做半牆，沒做玻璃門...省時間省錢通風好看」@a.sushi.home 🔥 本週新增</div></div>
+    <div class="ht"><div class="hn">9,986</div><div class="hl">❤️ 讚數</div><div class="htt">「想問問大家裝潢的時候最不後悔做過的一個設計是什麼」@_yi_tin</div></div>
+  </div>
+
+  <div class="section-title">📋 貼文分析</div>
+  <div class="posts-grid" id="postsGrid">
+
+    <!-- 室內設計 x2 -->
+    <div class="post-card featured" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@o.oy66</div><div class="post-date">2026-5-31 · 首購成家</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">從存頭期款到現在，終於把夢想中的家完成了🏠 我們因為預算不高，沒有追求豪宅感，只想要一個下班回家能放鬆、一起窩著看劇聊天的家❤️ 18坪60萬對我們夫妻來說真的不容易，但好險在有限的預算設計師還是幫我們做到了~真的很感謝小蔡從討論初期就一直幫我們節省預算</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,479</span></div><div class="stat">💬 <span class="val">59</span></div><div class="stat">🔁 <span class="val">27</span></div><div class="stat">📤 <span class="val">598</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@o.oy66/post/DZAIUbTGhqK" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>從存頭期款到完成裝潢的漫長歷程，預算控制與設計公司溝通是首購族的關鍵焦慮點，「在有限預算內做到夢想」引發強烈共鳴</div><div>⚡ ray_baybay_0101直接詢問「茶几的價格跟購買連結」——顯示家具軟裝單品在裝潢分享文中具有高詢問轉換潛力；love118123留言「跟我家的格局一模一樣」的巧合互動，也帶動陌生人之間的熟悉感連結</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@min9478008 <span class="likes">❤️ 23</span></div><div class="comment-text">這預算有這樣的裝潢真值得🫪</div></div>
+          <div class="comment-item"><div class="comment-author">@love118123 <span class="likes">❤️ 3</span></div><div class="comment-text">看第一張照片後覺得好熟悉，再仔細看了一下窗外發現很像是同社區🤩 結果往後看照片發現真的是耶，而且跟我家的格局一模一樣😍😍😍</div></div>
+          <div class="comment-item"><div class="comment-author">@freddyshen168 <span class="likes">❤️ 2</span></div><div class="comment-text">室內18坪？只有硬裝吧其他的電視家電不包含吧？</div></div>
+          <div class="comment-item"><div class="comment-author">@bestwish0904 <span class="likes">❤️ 2</span></div><div class="comment-text">找到適合自己的房子最重要！真棒，恭喜！！</div></div>
+          <div class="comment-item"><div class="comment-author">@ray_baybay_0101 <span class="likes">❤️ 1</span></div><div class="comment-text">哇!!好讚!!!可以詢問茶几的價格跟購買連結ㄇ</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card featured" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@lizhu170</div><div class="post-date">2026-6-6 · 裝潢日記</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">設計師把我心中想要的風格做出來了🏡 會給很衷心的建議，不會推你做不必要的東西，而且在符合預算下，覺得整體服務也已經超過該價值了🤍👍🏼（第一次裝潢，謝謝朋友的推薦❣️）#其實很亂的家</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,417</span></div><div class="stat">💬 <span class="val">123</span></div><div class="stat">🔁 <span class="val">70</span></div><div class="stat">📤 <span class="val">1,515</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@lizhu170/post/DZPHdj8kSLU" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>第一次裝潢最怕遇到亂推銷不必要項目的設計師，「找到對頻、願意誠實建議」的設計師是稀缺且珍貴的體驗，引爆首購族集體共鳴</div><div>⚡ sining3153與atymi.o兩個品牌帳號皆在熱門留言區自我推銷（思寧家居、ATYMI室內設計AI管理系統）——同類競品已主動在高互動貼文留言區「截流」曝光，建議ChannelDeco也應佈局類似留言行銷動作</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@hebe8112 <span class="likes">❤️ 19</span></div><div class="comment-text">房間都有小門有夠可愛😍</div></div>
+          <div class="comment-item"><div class="comment-author">@ziyou_design <span class="likes">❤️ 16</span></div><div class="comment-text">恭喜！能遇到一個對頻的設計師真的很重要！</div></div>
+          <div class="comment-item"><div class="comment-author">@sining3153 <span class="likes">❤️ 9</span></div><div class="comment-text">恭喜遇到適合自己的設計師🙌✨ 其實裝潢最難得的，不是把東西做得多，而是真的把屋主想要的生活樣貌做出來⋯我們思寧家居本身有設計公司＋木工統包團隊，也希望未來有機會交流合作</div></div>
+          <div class="comment-item"><div class="comment-author">@linjingyu61 <span class="likes">❤️ 6</span></div><div class="comment-text">這是實體的照片嗎？好像AI照喔！可瞭解是給哪家設計公司做的嗎？</div></div>
+          <div class="comment-item"><div class="comment-author">@u__1023 <span class="likes">❤️ 5</span></div><div class="comment-text">請問設計師謝謝🙏</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 裝潢後悔 x3 -->
+    <div class="post-card featured" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@juliacyw</div><div class="post-date">2025-12-6 · 73萬次瀏覽</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">大家裝潢最後悔的是什麼？我先來～選裝大金冷氣！</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,002</span></div><div class="stat">💬 <span class="val">539</span></div><div class="stat">🔁 <span class="val">66</span></div><div class="stat">📤 <span class="val">2,219</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@juliacyw/post/DR7MwTTk1Ua" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>裝潢設備選擇（如冷氣品牌）資訊不對等，使用後才發現異味、耗電等問題，集體共鳴形成「避雷」串聯效應（73萬次瀏覽）</div><div>⚡ jingyuf留言「千萬不要找認識的人做裝潢設計」獲高讚（318），點破「人情裝潢比較放心」的常見迷思，與市場普遍認知形成強烈反差</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@shoes.pan <span class="likes">❤️ 563</span></div><div class="comment-text">要選國際牌⋯因為它是維修最便利 CP值最高的…</div></div>
+          <div class="comment-item"><div class="comment-author">@jingyuf <span class="likes">❤️ 318</span></div><div class="comment-text">千萬不要找認識的人做裝潢設計</div></div>
+          <div class="comment-item"><div class="comment-author">@vickreyjane <span class="likes">❤️ 303</span></div><div class="comment-text">大金通病就是臭酸味，解決辦法就是裝有閃電流的機種，或是直接換日立或是三菱</div></div>
+          <div class="comment-item"><div class="comment-author">@yoyorong1224 <span class="likes">❤️ 207</span></div><div class="comment-text">最後悔絕對是找綠的傢俱，朋友們聽完一致記得，救一個是一個啊</div></div>
+          <div class="comment-item"><div class="comment-author">@wahaha3685 <span class="likes">❤️ 179</span></div><div class="comment-text">買三菱重工很涼</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@ray.buray</div><div class="post-date">2026-5-18 · 23萬次瀏覽</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">老婆說要裝吊扇（我家是大樓實內24）可以麻煩大家幫我勸勸她嗎...其他的我決定happy wife happy life</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">506</span></div><div class="stat">💬 <span class="val">408</span></div><div class="stat">🔁 <span class="val">14</span></div><div class="stat">📤 <span class="val">456</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@ray.buray/post/DYd_MogD5VU" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>居家設備選擇（吊扇）牽涉美感、機能、清潔保養與健康疑慮等多重考量，缺乏專業判斷依據時容易陷入決策僵局甚至演變成家庭角力</div><div><strong>ChannelDeco商機：</strong>「該不該裝＿＿」的決策困境正是顧問諮詢服務切入點——專業評估屋高、通風、生活習慣後給出有依據的建議，能有效減少「網路公投式」焦慮決策</div><div>⚡ 留言呈現強烈正反兩派對立——sandyperalta__（808❤️全屋都裝、絕不後悔）vs kt.love_me（284❤️強烈反對並列舉近視/過敏疑慮），證明「客製化專業建議」遠比「網路公投」更有價值</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@mymk_w <span class="likes">❤️ 1,051</span></div><div class="comment-text">一顆含工錢4000 客廳不用放落地扇 冬天反轉加強對流 好看</div></div>
+          <div class="comment-item"><div class="comment-author">@sandyperalta__ <span class="likes">❤️ 808</span></div><div class="comment-text">我家全部房間包括廚房後陽台全部各一支吊扇，絕對不讓電風扇佔一塊地板</div></div>
+          <div class="comment-item"><div class="comment-author">@yuhaann <span class="likes">❤️ 334</span></div><div class="comment-text">很推吊扇欸🥹覺得吊扇的風吹起來比放地上的電扇還要來的均勻，避開光源也完全不會有眩光問題</div></div>
+          <div class="comment-item"><div class="comment-author">@kt.love_me <span class="likes">❤️ 284</span></div><div class="comment-text">我是從小在家裡有吊扇的家庭長大的，建議絕對不要裝吊扇...全部都在小學就近視了，因為眩光</div></div>
+          <div class="comment-item"><div class="comment-author">@lindaslut5566 <span class="likes">❤️ 263</span></div><div class="comment-text">讚爆了，不解釋，每天都在讚嘆幸好當初有排除任何雜音萬難跟唱雖小的人，幸好有裝</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@gm._.dreamhouse</div><div class="post-date">2026-6-7</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">獨立買房子，成為高級大人的瞬間✨...軟土深掘的人很多，會吵才有糖吃🍬...</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">434</span></div><div class="stat">💬 <span class="val">7</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@gm._.dreamhouse/post/DZR-kfimkj5" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>與代銷、銀行、建商、工務、設計師交涉時，過度善良容易被「軟土深掘」，必須建立自己的原則底線才能避免日後懊悔</div><div><strong>ChannelDeco商機：</strong>可定位自己為「不會軟土深掘、值得信賴的合作夥伴」——以透明溝通、不過度推銷的服務風格，正面對應消費者對裝潢產業普遍的信任赤字</div><div>⚡ atymi.o（ATYMI室內設計AI管理系統品牌帳號）再度出現在本則留言區自我推銷——與@lizhu170貼文中是「同一帳號」重複出沒，顯示該品牌正系統性地在裝潢相關熱門貼文留言區佈局曝光，值得參考其留言行銷打法</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@taro7279 <span class="likes">❤️ 12</span></div><div class="comment-text">認同會吵才有糖吃，不需要對建商跟工務太和善...自己該有的原則要有</div></div>
+          <div class="comment-item"><div class="comment-author">@atymi.o <span class="likes">❤️ 8</span></div><div class="comment-text">「可以溫柔，但一定要有原則」這句真的值得收藏...ATYMI_室內設計AI管理系統</div></div>
+          <div class="comment-item"><div class="comment-author">@lvvd56</div><div class="comment-text">能跟你請教嗎？看來這些對象誆你</div></div>
+          <div class="comment-item"><div class="comment-author">@spoutdesign</div><div class="comment-text">慎選合作對象真的很重要...先想清楚自己真正想要的是什麼</div></div>
+          <div class="comment-item"><div class="comment-author">@machifriend8412</div><div class="comment-text">沒錯🥹</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 軟裝設計 x2 -->
+    <div class="post-card featured" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@yian.zz</div><div class="post-date">2026-3-28 · 11萬次瀏覽</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">我用仿磁磚貼，把廚房原本的烤漆玻璃改成了窯變磚的外觀，加上@switch_papa 的piko開關插座，成果實在美翻了，總共花不到1000元😍</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">1,373</span></div><div class="stat">💬 <span class="val">52</span></div><div class="stat">🔁 <span class="val">54</span></div><div class="stat">📤 <span class="val">1,173</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@yian.zz/post/DWbp2IEASt2" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>小資族想提升居家質感，卻擔心預算與「會不會破壞牆面」等DIY風險疑慮</div><div><strong>ChannelDeco商機：</strong>留言區幾乎全是「求連結／求購買資訊」，顯示「低成本軟裝改造」教學內容能高度帶動消費詢問——是品牌切入軟裝/陳列服務內容行銷的絕佳範本</div><div>⚡ 有讀者提出「瓷磚貼撕下來會不會傷害牆壁」疑慮，作者誠實回覆「貼在油漆牆面會」——消費者對DIY軟裝「可逆性／安全性」的擔憂，正是專業服務可以被信賴解決之處</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@vic199083 <span class="likes">❤️ 5</span></div><div class="comment-text">請問磁磚貼好清潔嗎🙏</div></div>
+          <div class="comment-item"><div class="comment-author">@switch_papa <span class="likes">❤️ 2</span></div><div class="comment-text">超好看👏👏👏期待Piko 天空藍插座蓋加入</div></div>
+          <div class="comment-item"><div class="comment-author">@shihfen_huang <span class="likes">❤️ 2</span></div><div class="comment-text">想問磁磚貼連結～</div></div>
+          <div class="comment-item"><div class="comment-author">@kimberlychang <span class="likes">❤️ 2</span></div><div class="comment-text">影片的don't do it太療癒了🤣🤣🤣</div></div>
+          <div class="comment-item"><div class="comment-author">@appleliu1015 <span class="likes">❤️ 2</span></div><div class="comment-text">想請教磁磚連結，謝謝您</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@maggie.liu_</div><div class="post-date">2025-5-31 · 2.8萬次瀏覽</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">⋯不裝潢、全靠軟裝打造🕰️ 我弟弟的中古風高質感房間 .ᐟ.ᐟ 你們會幫他打幾分？</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">243</span></div><div class="stat">💬 <span class="val">35</span></div><div class="stat">🔁 <span class="val">1</span></div><div class="stat">📤 <span class="val">143</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@maggie.liu_/post/DKUc_vAScRg" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>不想花大錢硬裝翻修，但仍想透過軟裝家具家飾打造高質感空間——示範「軟裝可以取代硬裝」的可能性，正是ChannelDeco的核心服務命題</div><div><strong>ChannelDeco商機：</strong>幾乎每則留言都在詢問特定家具品項（搖搖椅、餐邊櫃、落地燈、窗簾）購買連結，創作者必須一一私訊回覆——正是「空間陳列擺拍」服務可標準化導流的痛點範例</div><div>⚡ wang_chen_long留言「我喜歡那張搖搖椅。可惜一直沒動力買下去」道出許多人「心動但不會行動」的心理門檻——光靠軟裝佈置「種草」還不夠，需要更直接的購買引導與信任背書</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@t____ann <span class="likes">❤️ 1</span></div><div class="comment-text">弟弟的美感好讚✨ 想詢問落地燈和搖搖椅</div></div>
+          <div class="comment-item"><div class="comment-author">@wang_chen_long <span class="likes">❤️ 1</span></div><div class="comment-text">我喜歡那張搖搖椅。可惜一直沒動力買下去。😄</div></div>
+          <div class="comment-item"><div class="comment-author">@zi.h328 <span class="likes">❤️ 1</span></div><div class="comment-text">窗簾有連結嗎～</div></div>
+          <div class="comment-item"><div class="comment-author">@amit0914 <span class="likes">❤️ 1</span></div><div class="comment-text">想問餐邊櫃，落地燈，椅子，謝謝</div></div>
+          <div class="comment-item"><div class="comment-author">@haruna.tw <span class="likes">❤️ 1</span></div><div class="comment-text">想詢問！但無法私您🥺 想問餐邊櫃和椅子，謝謝您</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 輕裝潢 x3 -->
+    <div class="post-card featured" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@musenza.tw</div><div class="post-date">2026-5-18 · 6萬次瀏覽</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">25萬，這樣的奶油木質感全屋誰不心動🤍 包含4米滿牆電視櫃、1米8餐邊櫃、4米櫥櫃＋2米5中島、5米衣櫃。全部含在內，做到好、裝到好。這套就是堅持「輕硬裝，重軟裝」沒有複雜造型，反而更顯大、更耐看</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">719</span></div><div class="stat">💬 <span class="val">69</span></div><div class="stat">🔁 <span class="val">41</span></div><div class="stat">📤 <span class="val">1,191</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@musenza.tw/post/DYemwjWoGnb" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>消費者渴望「全包式」整裝方案（含板材、五金、保固），但又擔心預算超支與品質不穩定，「輕硬裝、重軟裝」訴求精準命中此焦慮</div><div><strong>ChannelDeco商機：</strong>品牌官方帳號親自留言導流加LINE諮詢，示範「內容→詢問→轉換」標準化路徑——正是ChannelDeco可複製的內容行銷漏斗範本</div><div>⚡ 大量留言寫著「留自己看」、「留著看」——顯示用戶將貼文當作「靈感收藏夾」而非立即互動，反映軟裝/裝潢類內容的「長尾種草」特性，品牌應著重長期內容資產累積而非單次曝光成效</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@atymi.o <span class="likes">❤️ 3</span></div><div class="comment-text">「輕硬裝重軟裝」這個方向我很喜歡，空間有人住下來才開始有故事</div></div>
+          <div class="comment-item"><div class="comment-author">@nll__ovo <span class="likes">❤️ 3</span></div><div class="comment-text">留自己看</div></div>
+          <div class="comment-item"><div class="comment-author">@zhe_8609 <span class="likes">❤️ 3</span></div><div class="comment-text">留自己看</div></div>
+          <div class="comment-item"><div class="comment-author">@alex850207 <span class="likes">❤️ 1</span></div><div class="comment-text">好強 ~~</div></div>
+          <div class="comment-item"><div class="comment-author">@qq_52000 <span class="likes">❤️ 1</span></div><div class="comment-text">想了解（作者回覆：可以先加我們官方line諮詢，讓我們快速了解您的需求）</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@rimuyju</div><div class="post-date">2026-5-2</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">室內16坪兩房一廳小資裝潢46萬🤎 #新家開箱 #川字格局 #小資裝潢</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">164</span></div><div class="stat">💬 <span class="val">158</span></div><div class="stat">🔁 <span class="val">4</span></div><div class="stat">📤 <span class="val">297</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@rimuyju/post/DX0sq8pkid5" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>小資族渴望「精準預算內完成裝潢」的可複製範本，公開總價分享建立信任與參考價值</div><div><strong>ChannelDeco商機：</strong>幾乎每則熱門留言都在問「哪間裝潢公司」，作者必須一一私訊回覆「已經私訊給你嘍🤎」——這種高詢問、高購買意圖卻仍仰賴人工逐一回覆的模式，正是ChannelDeco可標準化導購、建立諮詢漏斗的市場缺口</div><div>⚡ 幾乎所有熱門留言關注點都集中在「找哪間公司」而非設計細節本身——顯示消費者決策的最大障礙不是靈感而是「找到值得信任的執行者」</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@bbman.17 <span class="likes">❤️ 4</span></div><div class="comment-text">請問妳哪家裝潢公司呢？</div></div>
+          <div class="comment-item"><div class="comment-author">@yukai_bum016 <span class="likes">❤️ 4</span></div><div class="comment-text">方便問一下是哪一間裝潢公司嗎？</div></div>
+          <div class="comment-item"><div class="comment-author">@daidai_ig_ <span class="likes">❤️ 3</span></div><div class="comment-text">想知道設計師🥹</div></div>
+          <div class="comment-item"><div class="comment-author">@1024yuchen <span class="likes">❤️ 3</span></div><div class="comment-text">請問是哪間裝潢公司跟室內坪數</div></div>
+          <div class="comment-item"><div class="comment-author">@pai.grace <span class="likes">❤️ 3</span></div><div class="comment-text">天花板工程含水電嗎？</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@shoes.pan</div><div class="post-date">2026-5-19 · 業界視角</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">現在的客戶 只要嫌貴！我就不做了。不是我不給便宜，而是現在成本就很高！...就讓一些缺錢蟑螂需要工作收入的人去接吧！反正你家毀了也是妳家的事....</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">129</span></div><div class="stat">💬 <span class="val">17</span></div><div class="stat">🔁 <span class="val">2</span></div><div class="stat">📤 <span class="val">5</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@shoes.pan/post/DYhanBwk2k1" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>此貼文呈現「裝潢供應端」視角——廠商面對消費者一味砍價、比價、甚至迷信「AI生成設計能省百萬」等不切實際期待時的無奈與防禦心態，反映「資訊不對等」同樣困擾專業服務提供者</div><div><strong>ChannelDeco商機：</strong>從「業界第一線」視角揭露「比價文化」對裝潢產業的傷害，可作為品牌內容靈感——透過透明化報價、教育消費者「一分錢一分貨」的價值溝通，建立差異化信任</div><div>⚡ twlin0917提到「有人說AI生成就能省100萬不用找設計師」——反映「科技萬能論」對專業服務的潛在威脅認知，恰是ChannelDeco可正面回應、強調「人本顧問服務」不可取代的切角</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@twlin0917 <span class="likes">❤️ 6</span></div><div class="comment-text">前幾天有一個女的，說什麼用Ai生成就能省100萬，不用找設計師，超憨</div></div>
+          <div class="comment-item"><div class="comment-author">@evo780127 <span class="likes">❤️ 5</span></div><div class="comment-text">同意+1 認識、配合的知道我們的做法...介紹來的要便宜的找別人</div></div>
+          <div class="comment-item"><div class="comment-author">@henggutsai <span class="likes">❤️ 3</span></div><div class="comment-text">有時候接到客戶說他的家或案場被做爛了我都很想笑</div></div>
+          <div class="comment-item"><div class="comment-author">@chen.chem_ <span class="likes">❤️ 2</span></div><div class="comment-text">真的最近很多這種的心很累</div></div>
+          <div class="comment-item"><div class="comment-author">@cm2530tr <span class="likes">❤️ 1</span></div><div class="comment-text">那全熱跟冷氣應該也是比價出來的🤣</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空間佈置 x2 -->
+    <div class="post-card featured" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@leenlynn1119</div><div class="post-date">2026-2-9 · 老屋改造</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">40 歲，2026年。我送給自己的大禮物！🏠🎊 終於把這間老屋大改造了一層樓，小小的30坪，花了200萬😱把它變成了我夢想中那種「每天都想賴著不走」的樣子。✨ 努力工作的意義，大概就是為了有能力過上自己喜歡的生活吧！</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">1,002</span></div><div class="stat">💬 <span class="val">20</span></div><div class="stat">🔁 <span class="val">2</span></div><div class="stat">📤 <span class="val">123</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@leenlynn1119/post/DUgNc1Jk5Y3" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>人到中年想為自己圓一個「理想生活空間」的夢，老屋翻新過程的成就感與自我實現意義，引發強烈情感共鳴</div><div><strong>ChannelDeco商機：</strong>留言中ondu_livinggoods、176_.1zch等家居品牌帳號主動「毛遂自薦」推銷商品——顯示居家改造類熱門貼文是品牌導購的兵家必爭之地，ChannelDeco可參考此留言行銷模式佈局曝光</div><div>⚡ yinling.lam.7留言「真的很大很漂亮，但清潔上來很辛苦」——道出「夢想空間」實現後的現實面維護成本，是顧問服務可預先溝通、降低期待落差的切角</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@benson.hua</div><div class="comment-text">小琳姐超強的。恭喜新家落成🎉🧨</div></div>
+          <div class="comment-item"><div class="comment-author">@nii_313131 <span class="likes">❤️ 1</span></div><div class="comment-text">恭喜！！房子裝潢的好漂亮✨</div></div>
+          <div class="comment-item"><div class="comment-author">@yinling.lam.7</div><div class="comment-text">真的很大很漂亮，但清潔上來很辛苦，就來新年，花一天清潔整理已經累死我了</div></div>
+          <div class="comment-item"><div class="comment-author">@_yhh225_</div><div class="comment-text">恭喜恭喜🎉🎉改造的太好看了，完全不會想出門的房🥹💘</div></div>
+          <div class="comment-item"><div class="comment-author">@ondu_livinggoods</div><div class="comment-text">恭喜落成🎉 可以毛遂自薦嗎？小編第一天海巡💪 我們家商品都是現貨，歡迎來官網逛逛喔☺️</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@pieceof_days</div><div class="post-date">2026-初 · DIY軟裝</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">免鑽牆磁性板DIY——租屋也能擁有牆面收納與展示，不傷牆面、可隨時拆卸帶走</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">1,389</span></div><div class="stat">💬 <span class="val">549</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@pieceof_days/post/DXCHkS6EiX9" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>租屋族／怕鑽牆破壞牆面的住戶，渴望「免施工、可逆」的居家佈置方案</div><div><strong>ChannelDeco商機：</strong>5則熱門留言全是「請問商品連結」——示範了「DIY教學內容」帶動的高詢問轉換率，是ChannelDeco切入軟裝/陳列內容行銷、建立標準化導購機制的絕佳範本（呼應@yian.zz、@maggie.liu_的相同模式，顯示「求連結」是裝潢軟裝類內容的共通痛點）</div><div>⚡ 留言高度集中於購買意圖、無明顯反差，是本週收集中「轉換意圖最純粹」的一篇——值得作為內容行銷的標竿範例研究</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@aas30488 <span class="likes">❤️ 5</span></div><div class="comment-text">請問商品連結</div></div>
+          <div class="comment-item"><div class="comment-author">@snailchan <span class="likes">❤️ 2</span></div><div class="comment-text">不鏽鋼板連結</div></div>
+          <div class="comment-item"><div class="comment-author">@yunnuy._.y <span class="likes">❤️ 2</span></div><div class="comment-text">請問商品連結</div></div>
+          <div class="comment-item"><div class="comment-author">@susu_shy1130 <span class="likes">❤️ 2</span></div><div class="comment-text">想知道商品連結</div></div>
+          <div class="comment-item"><div class="comment-author">@monkey_kelly2 <span class="likes">❤️ 1</span></div><div class="comment-text">請問商品連結</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 寵物宅 x2 -->
+    <div class="post-card featured" data-kw="寵物宅">
+      <div class="post-header"><div><div class="post-author">@maodongxitw</div><div class="post-date">近期 · 職人工作室</div></div><span class="post-kw kw-寵物宅">寵物宅</span></div>
+      <div class="post-content"><div class="trunc">我是專門設計貓抓板的工作室。七年來⋯始終堅持手工製作、選用安全材質，希望每件作品都能真正融入主人的居家風格</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">189</span></div><div class="stat">💬 <span class="val">10</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@maodongxitw/post/DUkfuwBkh7k" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>手作寵物家具職人面對「理想與消費者預算」之間的落差——專業手工製品的價格門檻讓一般養貓家庭卻步</div><div><strong>ChannelDeco商機：</strong>（與服務較不直接相關，可作為「寵物宅」市場觀察素材——了解消費者對「客製化寵物家具」的價格敏感度，作為未來異業合作或服務定位的參考依據）</div><div>⚡ guashaoba直言「這個價格確實一般養貓家庭會卻步」——揭露手工／客製化寵物家具市場「叫好不叫座」的現實，凸顯「平價親民」與「質感升級」之間需要更巧妙的中間解方，正是「寵物宅＋空間陳列」服務可切入的缺口</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@guashaoba <span class="likes">❤️ 1</span></div><div class="comment-text">我覺得好強，但是這個價格確實一般養貓家庭會卻步</div></div>
+          <div class="comment-item"><div class="comment-author">@smartegg24 <span class="likes">❤️ 1</span></div><div class="comment-text">請問賣出去了嗎？</div></div>
+          <div class="comment-item"><div class="comment-author">@furkid.me <span class="likes">❤️ 1</span></div><div class="comment-text">你好棒</div></div>
+          <div class="comment-item"><div class="comment-author">@maodongxitw <span class="likes">❤️ 1</span></div><div class="comment-text">（作者回覆）謝謝你喜歡～不過我們其實有不同價位的產品可以選擇</div></div>
+          <div class="comment-item"><div class="comment-author">@t0918782176</div><div class="comment-text">最近看到你們的劍麻貓抓板</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="寵物宅">
+      <div class="post-header"><div><div class="post-author">@jane_in_daily</div><div class="post-date">2026-5-26 · 租屋友善</div></div><span class="post-kw kw-寵物宅">寵物宅</span></div>
+      <div class="post-content"><div class="trunc">只佔 0.1 坪，卻像給了貓一座森林🌳 每次曝光都被問爆的頂天立地貓爬柱，這次把賣家跟細節一次整理。租屋不能鑽牆，但貓還是需要往高處跑、放電、觀察世界。這種設計最大優點就是不用破壞牆面，對租屋族真的很友善</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">98</span></div><div class="stat">💬 <span class="val">6</span></div><div class="stat">🔁 <span class="val">2</span></div><div class="stat">📤 <span class="val">148</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@jane_in_daily/post/DYzXzrPEpNu" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>租屋族養寵物面臨「不能鑽牆、空間有限」的雙重限制，急需「友善租屋＋友善毛孩」的空間解方</div><div><strong>ChannelDeco商機：</strong>可對應「寵物宅」客群開發「免施工軟裝佈置」服務內容，串聯「租屋友善」與「毛孩友善」兩大訴求，精準對接品味租屋族與寵物家庭兩大目標受眾</div><div>⚡ kenneth0320留言「在淘寶好多劣評」與作者推薦的淘寶賣家形成反差——揭示消費者對「網購寵物家具」品質與履約的信任疑慮，正是本地化、可實際勘查的專業服務可以補位之處</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@hanhanfoodaholic <span class="likes">❤️ 1</span></div><div class="comment-text">想了解 謝謝（作者回覆：我沒有販售，影片內有淘寶賣家可以自行搜尋🔍）</div></div>
+          <div class="comment-item"><div class="comment-author">@jacob_1.29 <span class="likes">❤️ 1</span></div><div class="comment-text">我有在淘寶買，用半年了，家裡兩隻6kg貓貓，目前很好</div></div>
+          <div class="comment-item"><div class="comment-author">@wall_0306 <span class="likes">❤️ 1</span></div><div class="comment-text">我家的貓都6公斤以上 這可以用嗎🤣（作者回覆：承重問題詢問賣家會比較準確喔）</div></div>
+          <div class="comment-item"><div class="comment-author">@kenneth0320</div><div class="comment-text">在淘寶好多劣評</div></div>
+          <div class="comment-item"><div class="comment-author">🔄 留言補充</div><div class="comment-text">本則貼文熱門留言僅4則，其餘將於下次更新補充</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空間佈置靈感 x1 -->
+    <div class="post-card" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@siyu_headhealing</div><div class="post-date">近期 · 店家開幕籌備</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">倒數6天開幕——美容工作室空間佈置與開幕籌備進度分享，邀請大家一起期待新空間亮相</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">69</span></div><div class="stat">💬 <span class="val">38</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@siyu_headhealing/post/DZTdNcWiG_n" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>店家／工作室在開幕前夕，對空間佈置與顧客體驗細節（如美容床配件採購來源）充滿不確定感與籌備焦慮</div><div><strong>ChannelDeco商機：</strong>「即將開幕」的店家／工作室是「空間陳列擺拍」服務的潛在B2B客群——可主動提供開幕前空間佈置健檢／陳列建議，協助商家用最適預算打造吸睛開幕門面，開拓服務地區新客源</div><div>⚡ little19781017與ruic_beauty皆詢問「美容床下面床單哪裡買」——顯示商用空間佈置的「軟裝採購資訊」同樣稀缺，此需求與居家軟裝詢問模式高度相似，印證軟裝類內容/服務的市場缺口具有跨場景共通性</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@little19781017 <span class="likes">❤️ 1</span></div><div class="comment-text">想請問您美容床下面平單是去那裡購買</div></div>
+          <div class="comment-item"><div class="comment-author">@chiang1175 <span class="likes">❤️ 1</span></div><div class="comment-text">請問有價目表嗎</div></div>
+          <div class="comment-item"><div class="comment-author">@farmell_david <span class="likes">❤️ 1</span></div><div class="comment-text">開幕順利 生意興隆🐎</div></div>
+          <div class="comment-item"><div class="comment-author">@yoyo_huang2003 <span class="likes">❤️ 1</span></div><div class="comment-text">環境很清幽很棒</div></div>
+          <div class="comment-item"><div class="comment-author">@ruic_beauty</div><div class="comment-text">可以請問床單哪裡買的嗎</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 裝潢後悔 NEW x4 (2026-6-10) -->
+    <div class="post-card featured" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@_yi_tin</div><div class="post-date">2025-12-18 · 139.9萬次瀏覽</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">想問問大家裝潢的時候最不後悔做過的一個設計是什麼🥹🥹最近一直瘋狂看裝潢 想要有點靈感</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">9,986</span></div><div class="stat">💬 <span class="val">1,291</span></div><div class="stat">🔁 <span class="val">1,949</span></div><div class="stat">📤 <span class="val">7,612</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@_yi_tin/post/DSX5ajKEuO-" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>裝潢前茫然、缺乏靈感來源，透過「問卷集成」集眾人智慧作為決策依據，互動貼爆紅（139.9萬瀏覽）</div><div><strong>ChannelDeco商機：</strong>留言最高讚答案@a.sushi.home（1萬❤️「淋浴間做半牆」）代表「已做過有感設計」的真實用戶見證，是軟裝/輕裝潢提案時最有說服力的素材</div><div>⚡ 前5名高讚答案（半牆淋浴、復古元素、插座做滿、可收納中島、窗簾選材）幾乎都是「細節軟裝規劃」而非硬裝必需——完全呼應ChannelDeco「輕硬裝重軟裝」品牌主張</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@a.sushi.home <span class="likes">❤️ 1萬</span></div><div class="comment-text">淋浴間做半牆，沒做玻璃門，乾得快、玻璃只要照顧半片，省時間省錢通風好看</div></div>
+          <div class="comment-item"><div class="comment-author">@alice_fujitown <span class="likes">❤️ 2,161</span></div><div class="comment-text">富士山窗花、木頭拱門、復古磁磚、藤編櫃門都是🥹所有復古的元素都好讚好好看，看了一年也不膩🤎</div></div>
+          <div class="comment-item"><div class="comment-author">@sullylavine <span class="likes">❤️ 765</span></div><div class="comment-text">我做了可以放根莖類/不用冰的水果的抽屜層架</div></div>
+          <div class="comment-item"><div class="comment-author">@cheng.li.family <span class="likes">❤️ 510</span></div><div class="comment-text">整面的磁吸世界地圖牆</div></div>
+          <div class="comment-item"><div class="comment-author">@yona77727 <span class="likes">❤️ 482</span></div><div class="comment-text">最不後悔，室內40坪全戶做了46組國際牌充電插座，光一個沙發靠背直接上六組。誰在進門後問我插座在哪，我一定翻白眼給他看😆</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card featured" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@smarthome_mira</div><div class="post-date">2026-4-2 · 98萬次瀏覽</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">真的很好奇！在裝潢之後大家最後悔的設計是什麼？想蓋個避雷樓！！！！（有人覺得裝潢真的是一場理想與現實的修羅場嗎…🫠）</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">4,381</span></div><div class="stat">💬 <span class="val">1,172</span></div><div class="stat">🔁 <span class="val">709</span></div><div class="stat">📤 <span class="val">6,356</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@smarthome_mira/post/DWoOYoxEsU7" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「裝潢後悔」是Threads上爆發力最強的居家話題類型——互動本能式問題帶動海量留言，消費者願意公開分享「血淚教訓」</div><div><strong>ChannelDeco商機：</strong>帳號@smarthome_mira本身是智能家居品牌，示範B2B類服務商也能靠「同理客戶痛點」的話題內容建立品牌共鳴與集客</div><div>⚡ @nfu5283（1,574❤️）「後悔讓親戚做裝潢」道出最普遍的消費者後悔——「人情裝潢信任赤字」，正是ChannelDeco「透明溝通、不亂推銷」定位可直接回應的市場痛點</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@nfu5283 <span class="likes">❤️ 1,574</span></div><div class="comment-text">後悔讓親戚做裝潢</div></div>
+          <div class="comment-item"><div class="comment-author">@tt_t2_design <span class="likes">❤️ 871</span></div><div class="comment-text">後悔之一：插座沒有做好做滿。（裝潢過的房子還一堆延長線）</div></div>
+          <div class="comment-item"><div class="comment-author">@danruchu <span class="likes">❤️ 542</span></div><div class="comment-text">這題我會：1.自作聰明兩間廁所中間開了窗😇全家都聞得到屎味 2.開放式廚房做拉門，每次煮味道重一點就全家都在廚房 3.沒有做儲藏室，整個家都變儲藏室😇</div></div>
+          <div class="comment-item"><div class="comment-author">@jesselee.tw <span class="likes">❤️ 504</span></div><div class="comment-text">1. 抽油煙機太小台不夠力，很後悔 2. 掃地機器人的位子要預留可活動增大的空間 3. 插座、網路孔、wifi機位子要盡量想全面一點</div></div>
+          <div class="comment-item"><div class="comment-author">@mqiwnear <span class="likes">❤️ 336</span></div><div class="comment-text">後悔浴室排水做那種一排的</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card featured" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@hxxhai_</div><div class="post-date">2025-5-13 · 35萬次瀏覽 · 裝潢日記</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">原以為事情已落幕，沒想到又！發！現！設計師未經屋主同意也無告知，就私自帶攝影團隊進入案場拍攝，案主未授權的情況下就公開宣傳使用...她還惡人先告狀，我們要上法院了</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">4,117</span></div><div class="stat">💬 <span class="val">125</span></div><div class="stat">🔁 <span class="val">64</span></div><div class="stat">📤 <span class="val">819</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@hxxhai_/post/DJlrbCChPIy" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>裝潢產業「信任赤字」的極端案例——設計師侵入私人空間偷拍、任意移動損壞屋主物品、惡人先告狀，引爆全台裝潢受害者集體憤慨</div><div><strong>ChannelDeco商機：</strong>此帖所揭露的「設計師職業倫理失守」正是ChannelDeco「透明溝通、尊重屋主」品牌定位的完美對照組——可在留言區以「保護屋主權益」為訴求植入品牌，建立差異化信任</div><div>⚡ 東森新聞記者（@timlin0107）主動私訊求採訪，印證此案已具媒體關注等級的社會效應；@pylforrest（234❤️）「新竹區的各位，我只想說」隱含地理信息，北台灣消費者已識別此案涉及的設計公司</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@55574_bb <span class="likes">❤️ 460</span></div><div class="comment-text">要拍攝案場不是應該要先跟屋主說的嗎，我以為這是常識😱😱</div></div>
+          <div class="comment-item"><div class="comment-author">@hxxhai_ <span class="likes">❤️ 363</span></div><div class="comment-text">（作者）想到她利用監工之名帶人去案場偷拍作品、還善意亂動我們的私人物品，我真的氣！到！爆！炸！</div></div>
+          <div class="comment-item"><div class="comment-author">@geha1204 <span class="likes">❤️ 273</span></div><div class="comment-text">那間設計公司啊，個人工作室的嗎？大間一點的通常不會那麼蝦</div></div>
+          <div class="comment-item"><div class="comment-author">@pylforrest <span class="likes">❤️ 234</span></div><div class="comment-text">新竹區的各位，我只想說</div></div>
+          <div class="comment-item"><div class="comment-author">@na.ni.gui.diary <span class="likes">❤️ 183</span></div><div class="comment-text">這是那家說了預算三百萬 結果付完設計費報價一千三百萬的設計公司嗎？</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@freelifeduo</div><div class="post-date">2026-6-2 · 12萬次瀏覽</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">年底房子準備完工🏠✨最近開始研究裝潢，發現根本是另一個世界😳 想問大家，新成屋交屋後有哪些項目是你覺得一定要做、不做會後悔的？✨最值得花錢的地方 ✨最實用的設計 ✨必避開的裝潢地雷</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">902</span></div><div class="stat">💬 <span class="val">211</span></div><div class="stat">🔁 <span class="val">121</span></div><div class="stat">📤 <span class="val">1,184</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@freelifeduo/post/DZFclH1jw2m" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>新成屋交屋後的「第一次裝潢決策焦慮」——不知道哪些錢值得花、哪些省了會後悔，在資訊不對稱下想借助社群智慧避雷</div><div><strong>ChannelDeco商機：</strong>作者明確說「10年內可能換房，不打算做太多重裝潢」——這正是「輕裝潢+軟裝」服務的精準目標客群，可在留言區直接提供專業建議導購</div><div>⚡ @ziyou_design主動在留言回覆專業建議（58❤️），作者甚至親自回覆「有需要會再找你們」——示範了「在問答帖留下有用回答」的留言行銷轉換路徑，與@atymi.o打法相同，建議ChannelDeco仿效</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@yu_james_design <span class="likes">❤️ 120</span></div><div class="comment-text">百葉簾會清潔到翻臉！層板燈上會有很多灰塵！我的主頁每天都會整理裝潢知識，歡迎每天觀看！</div></div>
+          <div class="comment-item"><div class="comment-author">@yang.interiordesign <span class="likes">❤️ 65</span></div><div class="comment-text">最重要的一定是插座、插座、還是插座！寧願多不要省，因為前面省的錢後面都會變成延長線的線，隨時想絆倒我！！！🥹</div></div>
+          <div class="comment-item"><div class="comment-author">@ziyou_design <span class="likes">❤️ 58</span></div><div class="comment-text">依照我們的經驗是：1. 木地板其實比想像中更值得花錢 2. 燈光設計是最實用的 3. 插座數量不夠、位置錯誤...若剛好您的新成屋在北部，或許我們有機會合作</div></div>
+          <div class="comment-item"><div class="comment-author">@happy4moni</div><div class="comment-text">花在可以帶走的家電。6年換了3次房，現在這間預計最久住10年，所以不裝潢，但有鋪木地板</div></div>
+          <div class="comment-item"><div class="comment-author">@freelifeduo <span class="likes">❤️ 2</span></div><div class="comment-text">（作者釘選）歡迎追蹤我們的IG：自在夫妻日記📔｜生活 x 理財分享</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空間佈置 NEW x1 (2026-6-10) -->
+    <div class="post-card featured" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@amelie.in.home</div><div class="post-date">2025-4-28 · 51萬次瀏覽 · 居家裝潢</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">░ 居家裝潢必逛好店 _ 北中南——台灣不是沒有好東西，而是好東西藏得太深、不容易被看見。追蹤我，並在底下留言告訴我「你家還缺什麼軟裝」我會把文件寄給你🫰🏻</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,447</span></div><div class="stat">💬 <span class="val">5,107</span></div><div class="stat">🔁 <span class="val">387</span></div><div class="stat">📤 <span class="val">1,068</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@amelie.in.home/post/DI_No9PSDRy" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>想在台灣找到「質感好、價格合理」的居家軟裝好店，卻面對資訊過載、良莠不齊的市場困境——「一份整理好的好店清單」需求極度普遍</div><div><strong>ChannelDeco商機：</strong>5,107則留言幾乎全是「留言索取文件」的行動——示範了「用乾貨內容換取受眾資料（追蹤/私訊）」的精準導流機制，是ChannelDeco可複製的內容行銷漏斗範本</div><div>⚡ @realfntco（83❤️）趁機自我推薦「台灣自主設計製造」——再次印證居家裝潢類高互動帖是品牌留言行銷的必爭之地，建議ChannelDeco建立留言監測機制定期佈局</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@realfntco <span class="likes">❤️ 83</span></div><div class="comment-text">不知道有沒有台灣自主設計製造的主題呢？自我推薦ㄧ下😊</div></div>
+          <div class="comment-item"><div class="comment-author">@amelie.in.home <span class="likes">❤️ 40</span></div><div class="comment-text">（作者）哇～不知道為什麼，這篇竟然有好多室內設計師來索取！沒想到連室內設計師都幫到了😆</div></div>
+          <div class="comment-item"><div class="comment-author">@yukiki106 <span class="likes">❤️ 2</span></div><div class="comment-text">缺好多🙏🏽</div></div>
+          <div class="comment-item"><div class="comment-author">@n7050709 <span class="likes">❤️ 1</span></div><div class="comment-text">我～。想要北中南店家，感謝😊</div></div>
+          <div class="comment-item"><div class="comment-author">@jack00551 <span class="likes">❤️ 1</span></div><div class="comment-text">請問現在還有辦法拿得到資料嗎？感謝🙏🏻</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 軟裝設計 NEW x1 (2026-6-10) -->
+    <div class="post-card" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@ccl.829</div><div class="post-date">2026-3-28 · 18萬次瀏覽 · 居家佈置</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">我自行宣布 第一屆《Threads DIY軟裝設計家》正式開始，比一個大家都是軟裝生活王，把家設計成自己喜歡的樣子😍</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">866</span></div><div class="stat">💬 <span class="val">292</span></div><div class="stat">🔁 <span class="val">103</span></div><div class="stat">📤 <span class="val">605</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@ccl.829/post/DWbP9hQFIex" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「DIY軟裝」的成就感與社群歸屬感——發起互動帖讓追蹤者分享各自的軟裝改造作品，形成正向循環的社群共鳴</div><div><strong>ChannelDeco商機：</strong>留言中@yian.zz（1,373❤️）與@amigo_homelife（475❤️）貼出自己的軟裝案例，顯示「軟裝成果分享」是Threads高互動內容形式——ChannelDeco可定期發起類似互動貼，鼓勵客戶分享成果並以品牌帳號標記，形成社群口碑</div><div>⚡ @melo_kurashi（527❤️）「超喜歡自己的家而且並沒有打算停下改變軟裝的腳步」——道出軟裝客戶的終身消費心理，是建立長期客戶關係而非單次交易的關鍵洞察</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@melo_kurashi <span class="likes">❤️ 527</span></div><div class="comment-text">超喜歡自己的家而且並沒有打算停下改變軟裝的腳步！🥹</div></div>
+          <div class="comment-item"><div class="comment-author">@amigo_homelife <span class="likes">❤️ 475</span></div><div class="comment-text">（串文）全軟裝的家，一直都在佈置調整和採購的路上💪💪💪</div></div>
+          <div class="comment-item"><div class="comment-author">@laajimmy <span class="likes">❤️ 129</span></div><div class="comment-text">（DIY改造成果分享）</div></div>
+          <div class="comment-item"><div class="comment-author">@hvm.haru <span class="likes">❤️ 112</span></div><div class="comment-text">IKEA家具DIY組裝 😅</div></div>
+          <div class="comment-item"><div class="comment-author">@pimi319 <span class="likes">❤️ 95</span></div><div class="comment-text">把前屋主的系統櫃通通拆除，把一面牆壁漆上特殊圖案（圓弧狀）油漆，媽媽我自己一手打造的兒童房給兩個小捧油和一隻法鬥玩耍🐷</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 輕裝潢 NEW x2 (2026-6-10) -->
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@shoes.pan</div><div class="post-date">2025-8-10 · 12萬次瀏覽 · 木工裝潢</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">現在的房子越來越小間。裝潢預算也不高…</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">354</span></div><div class="stat">💬 <span class="val">57</span></div><div class="stat">🔁 <span class="val">1</span></div><div class="stat">📤 <span class="val">38</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@shoes.pan/post/DNLS6j5TMpO" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>裝潢業者對「房子越來越小、預算越來越低」的市場現實感嘆——購屋力下降直接壓縮裝潢預算空間，供需雙方同感無奈</div><div><strong>ChannelDeco商機：</strong>此帖呼應「輕裝潢」關鍵字的核心市場——預算有限卻仍想住得好的首購族，正是「輕裝潢+軟裝」組合服務的精準客群定義</div><div>⚡ @tw_gino（75❤️）身為油漆工說「如果有房子我只會輕裝潢，天花板不釘、櫃子不做，懂的就懂」——業內人士親身背書「輕裝潢」理念，是ChannelDeco內容行銷可引用的觀點素材</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@tw_gino <span class="likes">❤️ 75</span></div><div class="comment-text">身為一個油漆工....如果有房子我只會輕裝潢....天花板不釘，櫃子不做，嘿嘿....懂的就懂</div></div>
+          <div class="comment-item"><div class="comment-author">@thomas_traveltw <span class="likes">❤️ 33</span></div><div class="comment-text">我設計師說20年前100萬是裝潢大戶，現在100…可能還有設計公司不接😂</div></div>
+          <div class="comment-item"><div class="comment-author">@erxhu10001 <span class="likes">❤️ 4</span></div><div class="comment-text">我家15年前室內50坪裝潢60萬，現在裝潢總價多了至少5-8倍，到底問題出在哪</div></div>
+          <div class="comment-item"><div class="comment-author">@mitchness0608 <span class="likes">❤️ 2</span></div><div class="comment-text">有嗎？一直有人在宣傳10%房價=裝潢預算</div></div>
+          <div class="comment-item"><div class="comment-author">@guihanden <span class="likes">❤️ 2</span></div><div class="comment-text">裝修預算不高就算了，還要求設計，項目不減，高規格驗收🥲</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@godz_illa99</div><div class="post-date">2026-3-13 · 12萬次瀏覽</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">以下是個人觀點的勸世文，有在觀望或者想做這種開放式衣櫥的朋友們，請檢視一家裡的安裝條件，水泥牆面較為適合，其他輕隔間、木隔間，還是不要安裝的好，除非你的裝潢能夠特地為你加強整個牆面...不然很有機會使用不了多久就整面塌掉了，三思</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">352</span></div><div class="stat">💬 <span class="val">46</span></div><div class="stat">🔁 <span class="val">12</span></div><div class="stat">📤 <span class="val">314</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@godz_illa99/post/DV09v6ziSGp" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>開放式金屬衣架「網帥實際有風險」的知識落差——僅適合水泥牆，輕隔間可能導致整面塌掉，專業資訊不透明讓消費者易踩雷</div><div><strong>ChannelDeco商機：</strong>「哪些軟裝DIY是危險的？哪些需要專業評估？」是軟裝服務的知識型切入點——以避雷/風險提示作為內容行銷，建立「值得信任的專業顧問」品牌認知</div><div>⚡ @moso.tw（124❤️）「到IKEA實際看過穩固程度後就立刻改成做頂天立地式的」——消費者在「DIY看網帥」與「實際評估安全性」之間存在巨大落差，正是「現場評估」專業服務的核心價值主張</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@moso.tw <span class="likes">❤️ 124</span></div><div class="comment-text">我本來也是要做這種的，但是到IKEA實際看過穩固程度後就立刻改成做頂天立地式的</div></div>
+          <div class="comment-item"><div class="comment-author">@z120000000 <span class="likes">❤️ 22</span></div><div class="comment-text">如果天花板也有包木作，那頂天立地架會讓天花板悲劇喔😂</div></div>
+          <div class="comment-item"><div class="comment-author">@kunraohao <span class="likes">❤️ 12</span></div><div class="comment-text">木工封18mm的木板就好了。可以直接鎖木螺絲</div></div>
+          <div class="comment-item"><div class="comment-author">@happy_worker0317 <span class="likes">❤️ 11</span></div><div class="comment-text">確實，只推水泥牆，之前有客人請木工整片用18木心板也ok.</div></div>
+          <div class="comment-item"><div class="comment-author">@farad0329 <span class="likes">❤️ 5</span></div><div class="comment-text">水泥牆以外的 為了這個衣架把整面牆補強不划算吧</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 室內設計 NEW x2 (2026-6-10) -->
+    <div class="post-card" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@jincostw</div><div class="post-date">2026-6-6 · 9.4萬次瀏覽</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">想請教有沒有人改造浴室是使用微水泥的？已經使用兩年以上的。想請問你們現在浴室為水泥的狀況如何？最近想要改造自己的浴室</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">134</span></div><div class="stat">💬 <span class="val">190</span></div><div class="stat">🔁 <span class="val">3</span></div><div class="stat">📤 <span class="val">108</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@jincostw/post/DZMtZhZknIb" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「微水泥浴室」是近年熱門網美風選擇，但長期使用後「發霉、起裂、難保養」的真實案例讓消費者在「好看」與「耐用」之間陷入選擇困難</div><div><strong>ChannelDeco商機：</strong>190則留言幾乎全是正反兩派激烈論戰——「材質選擇的資訊混亂」需要專業顧問提供「因屋況、生活習慣給出個人化建議」，正是差異化顧問服務的切入點</div><div>⚡ @asu_600930（1,449❤️）「真心勸你打消念頭」——一則簡短留言卻獲最高讚，凸顯使用者對「踩雷材質」的強烈情緒反應；ChannelDeco可製作「微水泥浴室關鍵在這」系列內容精準截流高關注度話題</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@asu_600930 <span class="likes">❤️ 1,449</span></div><div class="comment-text">真心勸你打消念頭</div></div>
+          <div class="comment-item"><div class="comment-author">@ji394dj4 <span class="likes">❤️ 134</span></div><div class="comment-text">無縫地坪最重要是選擇對的廠商以及材料，很多師傅拿非無縫地坪的材料去做才會有可怕照片那樣。我自己都做過百間廁所了，做完轉介紹的也有。</div></div>
+          <div class="comment-item"><div class="comment-author">@svz_5353 <span class="likes">❤️ 48</span></div><div class="comment-text">還是建議土法煉鋼，打見底 打粗底 防水 貼磚，選大塊磚 加美縫，效果接近微水泥，但持久耐用度絕對好很多</div></div>
+          <div class="comment-item"><div class="comment-author">@or720519 <span class="likes">❤️ 34</span></div><div class="comment-text">三思，我都不敢幫客戶做微水泥</div></div>
+          <div class="comment-item"><div class="comment-author">@ceng_jianzhong <span class="likes">❤️ 27</span></div><div class="comment-text">浴室還是要貼磁磚.比較好清洗</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@shannnnnnnnn2160</div><div class="post-date">2026-6-10 · 7,330次瀏覽</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">有裝潢過房子的大家，什麼東西是最後悔沒有一開始就弄的嗎？XD</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">15</span></div><div class="stat">💬 <span class="val">17</span></div><div class="stat">📤 <span class="val">30</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@shannnnnnnnn2160/post/DZWlfZnEXDY" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>裝潢「決策事前補課」的典型需求——首購族在動工前想透過社群集思廣益確認「必備清單」以避免日後後悔</div><div><strong>ChannelDeco商機：</strong>此帖今日剛發，留言仍在累積中；同類問題與@_yi_tin（9,986❤️）爆文形式相同，顯示「裝潢後悔清單」是持續有流量的長青話題型態</div><div>⚡ @atymi.o（ATYMI室內設計AI管理系統）已在此帖留言區出現自我推銷——顯示競品已建立「裝潢後悔類帖自動監測＋留言」機制，ChannelDeco應跟進建立類似主動出擊策略</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@cynthiaqueen_1017 <span class="likes">❤️ 4</span></div><div class="comment-text">絕對是窗簾！！！之前想說應該不用裝，結果發現夏天真的太熱，後來才找微笑城堡來家裏裝，遮光什麼的都很讚！</div></div>
+          <div class="comment-item"><div class="comment-author">@yuchang1097 <span class="likes">❤️ 2</span></div><div class="comment-text">系統櫃，一定要多預留收納空間，不然到時候東西真的多到只能放地板</div></div>
+          <div class="comment-item"><div class="comment-author">@user10020651 <span class="likes">❤️ 2</span></div><div class="comment-text">最多屋主後悔沒一開始弄的，通常是為了省錢沒做獨立的儲藏室、掃地機器人的家，住進去兩年後除濕機、行李箱直接塞爆客廳角落</div></div>
+          <div class="comment-item"><div class="comment-author">@rebecca._.0624 <span class="likes">❤️ 2</span></div><div class="comment-text">絕對是「插座」！一開始以為留得夠多了，住進去才發現沙發旁邊少一個、床頭少一個、廚房電器櫃永遠不夠插，最後只能到處接延長線</div></div>
+          <div class="comment-item"><div class="comment-author">@atymi.o <span class="likes">❤️ 1</span></div><div class="comment-text">最後悔的，往往不是少做了什麼，而是當初沒把「以後的自己」一起設計進去。ATYMI_室內設計AI管理系統。</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 寵物宅 NEW x2 (2026-6-10) -->
+    <div class="post-card" data-kw="寵物宅">
+      <div class="post-header"><div><div class="post-author">@carea_interior</div><div class="post-date">2025-6-25 · 找尋合作夥伴</div></div><span class="post-kw kw-寵物宅">寵物宅</span></div>
+      <div class="post-content"><div class="trunc">來脆一下，我們95%專案是新社區新成屋住宅案，客群為首購、新婚、寵物宅，歡迎北部廠商、工班自我推薦互相認識，期待有更多年輕師傅一起打拼</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">59</span></div><div class="stat">💬 <span class="val">47</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@carea_interior/post/DLUyk_JyOxW" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>中小型設計工作室面臨「自建供應鏈」的生存課題——在台灣裝潢業分工細、小廠零散的環境下，主動透過社群建立異業聯盟是降低成本、提升服務品質的關鍵策略</div><div><strong>ChannelDeco商機：</strong>@carea_interior客群定義（首購、新婚、寵物宅）與ChannelDeco高度重疊，其北部市場布局顯示競品積極拓展合作網絡——值得追蹤其後續合作廠商，作為供應鏈評估的競品參照</div><div>⚡ @ours_hsinja留言「我是軟裝師，希望有機會可以合作」——顯示「軟裝師自我推薦」的市場需求存在，反向提示ChannelDeco可在Threads「求合作」類帖發掘潛在供應商夥伴</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@hsu028_ <span class="likes">❤️ 2</span></div><div class="comment-text">有需要舊屋翻新、新屋粉刷、壁癌處理、特殊漆，都歡迎找我唷，7年以上的資歷，責任施工🚧</div></div>
+          <div class="comment-item"><div class="comment-author">@ours_hsinja <span class="likes">❤️ 2</span></div><div class="comment-text">你好，我是軟裝師🙋🏻‍♀️希望有機會可以合作</div></div>
+          <div class="comment-item"><div class="comment-author">@clean_tsai <span class="likes">❤️ 1</span></div><div class="comment-text">專攻裝潢細清的金尚銓清潔！歡迎設計師配合</div></div>
+          <div class="comment-item"><div class="comment-author">@global__wan <span class="likes">❤️ 1</span></div><div class="comment-text">我們是專做Apple原生整合的智慧家庭系統商，全系列通過Apple認證，也有承接弱電工程</div></div>
+          <div class="comment-item"><div class="comment-author">@summerchu1028 <span class="likes">❤️ 1</span></div><div class="comment-text">我們是木地板夫妻工班，有代工也有連工帶料，希望有機會合作</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="寵物宅">
+      <div class="post-header"><div><div class="post-author">@cheng.yi.design</div><div class="post-date">2024-12-30 · 中古屋</div></div><span class="post-kw kw-寵物宅">寵物宅</span></div>
+      <div class="post-content"><div class="trunc">開箱280萬的中古屋翻新寵物宅，新北土城，28.6坪，2廳4房3衛1廚，為毛孩設計的夢幻天堂-貓跳台，嚴選超低甲醛板材、綠建材、認證合格設備與知名品牌，有澄邑的健康設計，在家住的更安心。</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">26</span></div><div class="stat">💬 <span class="val">8</span></div><div class="stat">🔁 <span class="val">2</span></div><div class="stat">📤 <span class="val">2</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@cheng.yi.design/post/DEMzYEGz6x9" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「寵物友善裝潢」（含貓跳台、低甲醛建材、安全空間設計）是中古屋翻新族日益增長的需求，但能同時整合「室內設計美感＋毛孩需求＋健康建材」的工作室在市場上仍屬稀缺</div><div><strong>ChannelDeco商機：</strong>@cheng.yi.design（澄邑設計）以北部新北市為主要市場；280萬中古屋翻新（28.6坪）與ChannelDeco目標客群高度相似，值得追蹤作為南台灣「寵物宅軟裝服務」定位的競品參照</div><div>⚡ 帖文明確標示「超低甲醛板材、綠建材、認證合格設備」——顯示「健康環保建材意識」已成為寵物宅裝潢的新標配訴求，是ChannelDeco未來服務定位可延伸的差異化方向</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@wetinglin <span class="likes">❤️ 2</span></div><div class="comment-text">喜歡😍</div></div>
+          <div class="comment-item"><div class="comment-author">@mei.x.food <span class="likes">❤️ 1</span></div><div class="comment-text">好喜歡～😳</div></div>
+          <div class="comment-item"><div class="comment-author">@cheng.yi.design <span class="likes">❤️ 2</span></div><div class="comment-text">（作者）使用建材：F1角材、日本矽酸鈣板、無毒乳膠漆、EGGER系統櫃、PERGO木地板、冠軍磁磚、Blum五金</div></div>
+          <div class="comment-item"><div class="comment-author">（部分留言已隱藏）</div><div class="comment-text">其餘留言請點原文連結查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空間佈置靈感 NEW x1 (2026-6-10) -->
+    <div class="post-card" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@more_than.deco</div><div class="post-date">2026-5-30 · 居家靈感</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">你也和我一樣嗎？常常pinterest存了很多喜歡的空間，但真正要使用的時候，卻不知道從哪開始～我試著把靈感拆解，讓你可以照著對的方向和靈感，打造最適合你的空間：）到Ig留言『case』，免費領取完整指南！</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">3</span></div><div class="stat">💬 <span class="val">1</span></div><div class="stat">📤 <span class="val">1</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@more_than.deco/post/DY8oICJkmO6" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「靈感收集者」的通病——大量收藏Pinterest/社群圖片卻無法轉化為實際行動，缺乏「從靈感到落實的系統性方法」</div><div><strong>ChannelDeco商機：</strong>@more_than.deco的「留言case免費領取指南」是精準的潛客培育機制——ChannelDeco可參考此「乾貨內容→IG互動→私信諮詢」漏斗，設計專屬「空間靈感指南」換取目標客群的主動接觸</div><div>⚡ 帳號定位為「軟裝分享、好物推薦」並積極建立「空間社群」，與ChannelDeco服務範疇高度重疊——其在Threads分享靈感分解方法、引流至IG的內容策略，值得作為小型軟裝品牌社群運營範本研究</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@more_than.deco</div><div class="comment-text">（作者）IG導流連結：instagram.com/more_than.deco</div></div>
+          <div class="comment-item"><div class="comment-author">（互動留言主要在IG）</div><div class="comment-text">此帖引導受眾至IG留言『case』領取靈感指南，Threads留言數量有限</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▼ 2026-6-15 本週新增 12 則 ▼ -->
+
+    <!-- 裝潢後悔 x3 NEW -->
+    <div class="post-card featured" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@jimmychang72</div><div class="post-date">2024-11-14 · 243萬次瀏覽 🔥 史上最高互動</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">入住一年了，現在要我列無用設計，我大概可以列30條。（含：開關位置失誤、系統櫃開放空間堆雜物、桌子叫木工做死、氣密窗沒選好、影音系統事後改代價大⋯⋯共列出30條裝潢無用設計心得）</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">44,000</span></div><div class="stat">💬 <span class="val">2,014</span></div><div class="stat">🔁 <span class="val">5,045</span></div><div class="stat">📤 <span class="val">3.0萬</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@jimmychang72/post/DCWMiwOSFis" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>入住一年後的完整後悔清單（開關位置、玄關開放鞋區堆雜物、木工死做傢俱、全屋木工費超貴卻無法更換、氣密窗省了後悔、影音沒事前規劃、LED燈條入住後完全無用）——台灣近年病毒係數最高的裝潢後悔帖，44,000讚、243萬瀏覽</div><div><strong>ChannelDeco商機：</strong>以「裝潢前預防30種後悔」為主軸，提供入住前的「後悔清單預防諮詢」服務，直接回應台灣最大裝潢焦慮；可在留言區以「顧問身分」回應尚未解答的問題，截流大量精準流量</div><div>⚡ @curtain__anuo（1,784❤️）「兄弟，你救了很多人，好人會有好報的，再買一間房子重新設計吧😆」——道出屋主「下次一定做好」的心理，正是轉介紹與回購動機的核心</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@curtain__anuo <span class="likes">❤️ 1,784</span></div><div class="comment-text">兄弟，你救了很多人 好人會有好報的 再買一間房子重新設計吧😆</div></div>
+          <div class="comment-item"><div class="comment-author">@alposhi <span class="likes">❤️ 336</span></div><div class="comment-text">還好我家重新裝潢3年目前只覺得當初廚具為了省預算面板沒挑更理想的很可惜，然後就是浴室的排水真的要堅持做一整條長的，設計師說短的就夠但其實不夠。</div></div>
+          <div class="comment-item"><div class="comment-author">@lazysandwich <span class="likes">❤️ 297</span></div><div class="comment-text">我比我哥早買房，他買房後問我裝潢問題，我說以「裝潢別忘記生活」前提下去設計！他少花很多錢</div></div>
+          <div class="comment-item"><div class="comment-author">@candyman_rei <span class="likes">❤️ 205</span></div><div class="comment-text">設計師幫我天花板設計了凹槽達成間接照明，現在那個凹槽疑似有壁虎窩，上次經過有小壁虎掉下來，我快崩潰了，看不到又清不到，我想存錢拆掉了</div></div>
+          <div class="comment-item"><div class="comment-author">@shingen33 <span class="likes">❤️ 138</span></div><div class="comment-text">裝潢的目的不就是為了剛入住時可以發文發動態而已嗎🤣後面有些氣氛燈根本沒在開</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@mydachitw</div><div class="post-date">2025-11-4 · 裝潢大賽</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">我自行宣布第一屆「花超多錢，但最後悔的裝潢」大賽正式開始</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">755</span></div><div class="stat">💬 <span class="val">139</span></div><div class="stat">📤 <span class="val">583</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@mydachitw" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>以「競賽」遊戲化格式讓人分享裝潢後悔花大錢的品項，引發強烈共鳴——「後悔排行榜」形式比普通問卷帖更能激活社群分享慾，583次分享顯示高度轉發意願</div><div><strong>ChannelDeco商機：</strong>可仿效此帖格式發起「最值的設計大賽」正向版本，讓客戶分享ChannelDeco服務帶來的最值錢改變，以遊戲化口碑機制取代傳統客戶見證</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @mydachitw 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@linwanjean</div><div class="post-date">2026-4-17 · 裝潢叮嚀</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">有沒有人已經裝潢好幾年後悔沒設計的點或者最近在裝潢覺得很必要留意的點可以分享一下嗎</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">530</span></div><div class="stat">💬 <span class="val">99</span></div><div class="stat">📤 <span class="val">1,084</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@linwanjean" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>正在裝潢或已完成的人主動求救、分享各種遺憾與叮嚀——1,084次分享顯示此帖已成為「裝潢資料庫」被廣泛傳播，帶出「後悔清單」強烈市場需求</div><div><strong>ChannelDeco商機：</strong>在留言區以「裝潢顧問」身分給出最有價值的具體建議（如「空間陳列預留彈性、收納分層規劃」），打「ChannelDeco = 不留遺憾的專業夥伴」定位；1,084次分享代表顧問留言可觸達大量潛在客戶</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @linwanjean 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 室內設計 x2 NEW -->
+    <div class="post-card featured" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@w.home.select</div><div class="post-date">2026-6-10 · 52萬次瀏覽</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">前幾年很流行奶油風、奶茶風、侘寂風這類淺色系空間。現在住了幾年之後，大家家裡還是維持當初那種乾淨清新的感覺嗎？還是慢慢被小孩、寵物、生活用品攻陷了😂 有沒有人願意分享一下：📷 當初完工照 📷 現在真實入住照 我很好奇奶油風住久了之後，到底會變得更有生活感，還是會開始懷念深色家具。</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,800</span></div><div class="stat">💬 <span class="val">326</span></div><div class="stat">🔁 <span class="val">217</span></div><div class="stat">📤 <span class="val">1,282</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@w.home.select/post/DZW84w8kaD5" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「奶油風住多年後的真實反饋」是最有說服力的口碑——「完工照 vs 真實入住照」對比引發超高互動（326留言/52萬瀏覽），大多分享真實入住後的環境變化，折射「完工只是開始」的普遍心聲</div><div><strong>ChannelDeco商機：</strong>「住進去才是軟裝的開始」——推出「入住後空間更新服務」，讓裝潢不是一次性消費而是持續優化歷程，精準切入奶油風住戶的長期需求；此帖是ChannelDeco「軟裝顧問持續陪伴」訴求的最佳市場印證</div><div>⚡ 設計師@tsao_atelier（231❤️）留言：「與風格無關，跟住在裡面的那個人關係比較大😅」——一句話詮釋了「以人為本的空間顧問」，正是ChannelDeco服務核心</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@lucen.homelife <span class="likes">❤️ 1,515</span></div><div class="comment-text">入住一年半還在努力維持中💪🏻</div></div>
+          <div class="comment-item"><div class="comment-author">@mrs_zwahlen <span class="likes">❤️ 1,129</span></div><div class="comment-text">這個家住了快兩年，沒有當初完工照，因為全軟裝都是隨著時間改變，是淺色系但粉彩色，完全沒有想念深色傢俱😆</div></div>
+          <div class="comment-item"><div class="comment-author">@melo_kurashi <span class="likes">❤️ 486</span></div><div class="comment-text">住了八年多只有更整潔🙂‍↕️</div></div>
+          <div class="comment-item"><div class="comment-author">@angela_lin_29 <span class="likes">❤️ 242</span></div><div class="comment-text">小孩出生前都維持的蠻好的，小孩出生後圍欄地墊尿布檯嬰兒床的確佔據了大多數空間，但我依然蠻有信心等小孩長大後我們能回覆原樣（？</div></div>
+          <div class="comment-item"><div class="comment-author">@tsao_atelier <span class="likes">❤️ 231</span></div><div class="comment-text">設計師路過，與風格無關，跟住在裡面的那個人關係比較大😅</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@cheche_ou2000</div><div class="post-date">2026-6-12 · 交屋前</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">房子快交屋了想知道大家裝潢「最後悔&最滿意的設計」😍</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">186</span></div><div class="stat">💬 <span class="val">74</span></div><div class="stat">📤 <span class="val">154</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@cheche_ou2000" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>準新屋主在交屋前大量收集「後悔清單」與「值得做清單」，面對裝潢決策充滿焦慮——交屋時間壓力讓決策焦慮倍增，典型「交屋前焦慮族」</div><div><strong>ChannelDeco商機：</strong>推出「交屋前裝潢顧問諮詢」服務——「花2小時諮詢，省10萬後悔費用」是精準價值主張，在此類帖留言可直接獲得預約意向客戶</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @cheche_ou2000 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空間佈置 x2 NEW -->
+    <div class="post-card featured" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@t.o__home</div><div class="post-date">2026-6-14 · 軟裝分享</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">分享給您～我們每天都會發一些軟裝佈置的空間～暫時不營利，純分享～希望每天都能帶給您一點好心情😍～</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,219</span></div><div class="stat">💬 <span class="val">26</span></div><div class="stat">📤 <span class="val">411</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@t.o__home" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>純分享型帳號累積大量互動（411分享），說明受眾渴望持續看到「有美感的真實空間」而非廣告——「不營利純分享」的姿態反而建立了最高信任度</div><div><strong>ChannelDeco商機：</strong>以「分享心態」而非「銷售姿態」定期發布陳列擺拍作品，讓追蹤者自然積累對品牌美感的認知；此類帳號證明「空間美感分享」是最強的長期客戶種草機制</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @t.o__home 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@hejjc77</div><div class="post-date">2026-6-14 · 房間選物</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">雖然我沒有自己的租屋處但是我很喜歡看那種房間選物像垃圾桶、鞋架、收納盒⋯⋯我還想了各種版本可以裝飾我的小窩</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">1,096</span></div><div class="stat">💬 <span class="val">84</span></div><div class="stat">📤 <span class="val">186</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@hejjc77" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>租屋族渴望佈置空間，即使還沒有空間也在心裡規劃——「看選物」的瀏覽行為折射的是對「屬於自己的空間」的深層渴望，是最早期的潛在客戶意識形成</div><div><strong>ChannelDeco商機：</strong>針對「準租屋族」提供「空間選物靈感」內容，長期種草——等他們有空間時自然回想起ChannelDeco，建立從「看選物」到「找顧問」的消費轉換路徑</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @hejjc77 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空間佈置靈感 x3 NEW -->
+    <div class="post-card featured" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@lulz5ec</div><div class="post-date">2025-5-18 · 19萬次瀏覽</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">現況紀錄 房間還有很多東西想換 以前很急浪費了很多錢 現在學會慢慢來就好</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">7,767</span></div><div class="stat">💬 <span class="val">158</span></div><div class="stat">🔁 <span class="val">314</span></div><div class="stat">📤 <span class="val">719</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@lulz5ec/post/DJyIH-PJf6q" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「以前很急浪費了很多錢，現在學會慢慢來就好」——7,767讚說明「不急慢慢來」的佈置心態引起廣泛共鳴，對應正在被市場教育「一次到位未必最好」的消費者認知轉型</div><div><strong>ChannelDeco商機：</strong>推出「分期軟裝規劃服務」——不需要一次到位，根據生活節奏逐步調整；以「慢慢來才是正確的」為品牌調性，降低客戶的決策焦慮與一次性費用心理壓力</div><div>⚡ 留言大量詢問衣架連結、和室椅來源——顯示高品質空間照片帶動的「選物詢問」轉換率極高，ChannelDeco陳列擺拍服務可精準截流此類選物需求</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@iauh_171 <span class="likes">❤️ 9</span></div><div class="comment-text">想知道是怎麼拍的，像這樣嗎 按了定時衝去廁所藏起來（？</div></div>
+          <div class="comment-item"><div class="comment-author">@lulz5ec（作者）<span class="likes">❤️ 9</span></div><div class="comment-text">踩在床頭櫃上 當蜘蛛人開廣角然後把拍到自己的地方修掉</div></div>
+          <div class="comment-item"><div class="comment-author">@cyu_42_ <span class="likes">❤️ 4</span></div><div class="comment-text">想詢問有衣架的連結嘛！</div></div>
+          <div class="comment-item"><div class="comment-author">@gypsy_0621 <span class="likes">❤️ 2</span></div><div class="comment-text">請問大部分的衣服是收納在哪裡呢～</div></div>
+          <div class="comment-item"><div class="comment-author">@sheena0090018 <span class="likes">❤️ 1</span></div><div class="comment-text">請問藍色和室椅😍</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@lizys_insta</div><div class="post-date">2026-6-1 · 租屋選物</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">認真發問🙋‍♀️租空屋買家具你們都怎麼開始（完全不知從何挑）有推薦的品牌嗎🥹</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">557</span></div><div class="stat">💬 <span class="val">130</span></div><div class="stat">📤 <span class="val">212</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@lizys_insta" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>租空屋面對「從零開始選家具」的茫然感——不知道從哪裡開始、不知道哪個品牌可信，是最普遍的首次獨立居住焦慮；130則留言顯示此類問題長期無標準答案</div><div><strong>ChannelDeco商機：</strong>提供「軟裝入門諮詢」服務——幫助從零開始的用戶建立選物架構，以「一次性諮詢費換省時省錢省後悔」為主要價值訴求；在此類帖留言「空間顧問」建議可直接截流精準客戶</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @lizys_insta 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@e7888_iamu</div><div class="post-date">2026-5-31 · 小空間色彩</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">房間太小 又想要彩色怎麼辦</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">614</span></div><div class="stat">💬 <span class="val">149</span></div><div class="stat">📤 <span class="val">50</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@e7888_iamu" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>小空間配色的「坪數限制 vs 風格渴望」核心矛盾——149則留言顯示「小坪數彩色空間」是市場缺乏答案的需求，想要彩色卻擔心視覺擁擠</div><div><strong>ChannelDeco商機：</strong>展示「小坪數彩色空間」陳列案例，提供「小空間色彩規劃」諮詢——以作品力與專業知識回應市場空白，精準切入彩色空間愛好者市場</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @e7888_iamu 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 軟裝設計 x1 NEW -->
+    <div class="post-card" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@hellotody</div><div class="post-date">2024-12-25 · 品味觀察</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">在所有我看過的「好品味」住宅，沒有一個主人會稱自己為軟裝師。而出來開課教軟裝設計的，倒是沒見過幾位品味真的獨到的...</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">504</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@hellotody" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>「軟裝品味不是靠上課學來的」——對「軟裝師」標籤的反思引發知識型受眾共鳴，質疑過度商業化的軟裝教育市場</div><div><strong>ChannelDeco商機：</strong>以「真實作品說話」而非「標籤行銷」——避免自稱「軟裝師」，改以「空間顧問」、「生活選物夥伴」等更有生活感的定位，與過度包裝的市場形成有效差異化</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @hellotody 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 輕裝潢 x1 NEW -->
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@qiwen1011</div><div class="post-date">2026-6-4 · 預算詢問</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">新竹有推薦的輕裝潢嗎 小資女預算15～18萬那麼多🥹想要好收納簡約奶油風格。</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">210</span></div><div class="stat">💬 <span class="val">102</span></div><div class="stat">📤 <span class="val">58</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@qiwen1011" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>小資族在找「有品質又不超預算」的輕裝潢廠商，卻不知道哪裡可信——「15～18萬能做什麼」是典型的資訊不對稱焦慮，102則留言顯示大量人在幫忙推薦</div><div><strong>ChannelDeco商機：</strong>針對小資預算客群提供「輕裝修顧問入門方案」——明確告知預算可以做到什麼，建立透明信任感；ChannelDeco服務北中南，可直接在此類帖留言接觸正在主動尋找廠商的精準客戶</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">（請點原文連結查看）</div><div class="comment-text">留言資料請點上方連結至 @qiwen1011 個人頁查看</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+          <div class="comment-item"><div class="comment-author">—</div><div class="comment-text">—</div></div>
+        </div>
+      </div>
+    </div>
+    <!-- ▲ 2026-6-15 新增結束 ▲ -->
+
+    <!-- ▼ 2026-6-22 本週新增 17 則 ▼ -->
+    <!-- 軟裝設計 NEW x3 -->
+    <div class="post-card" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@gtry5656</div><div class="post-date">本週 · 軟裝大賽</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">我自行宣布第一屆《threads史上最Cozy室內軟裝》大賽正式開始</div></div>
+      <div class="post-badges"><span class="badge">成就感分享型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">2,879</span></div><div class="stat">💬 <span class="val">378</span></div><div class="stat">🔁 <span class="val">518</span></div><div class="stat">📤 <span class="val">2,191</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@gtry5656/post/DQNyJLAiUlc" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>素人發起「軟裝大賽」自我宣告，反映打造好看居家空間後渴望被看見、被認可的心理需求；高互動（2,879❤️/378💬）證明「曬成果＋競賽框架」內容極具病毒傳播力</div><div><strong>ChannelDeco商機：</strong>可發起「ChannelDeco軟裝改造大賽」UGC活動，邀請既有/潛在客戶曬出改造前後對比，同步累積案例庫與口碑曝光</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@2.20_j</div><div class="post-date">本週 · 課程踩雷</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">想問問大家：你們買過最雷的線上課是什麼...8月購買了Nina高效軟裝設計課...實際上遇到的狀況真的好雷</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">756</span></div><div class="stat">💬 <span class="val">238</span></div><div class="stat">🔁 <span class="val">53</span></div><div class="stat">📤 <span class="val">325</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@2.20_j/post/DRtNgb9ifa3" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>花錢買線上軟裝課程卻覺得內容與期待不符，反映消費者對「軟裝設計知識」付費學習存在高度不信任與踩雷恐懼</div><div><strong>ChannelDeco商機：</strong>可凸顯「真人顧問諮詢」與一次性線上課程的差異——依實際空間客製化建議，正好對應踩雷後尋求可信賴替代方案的潛在客群</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="軟裝設計">
+      <div class="post-header"><div><div class="post-author">@emma031200</div><div class="post-date">本週 · 軟裝報價</div></div><span class="post-kw kw-軟裝設計">軟裝設計</span></div>
+      <div class="post-content"><div class="trunc">一坪5000的軟裝設計師...軟裝設計費17萬...覺得溝通的心很累</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">82</span></div><div class="stat">💬 <span class="val">38</span></div><div class="stat">🔁 <span class="val">0</span></div><div class="stat">📤 <span class="val">72</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@emma031200/post/DSPSkxskoKq" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>軟裝設計費（17萬）與溝通成本超出預期，凸顯市場上「軟裝設計報價不透明」、容易讓委託人感到心累的痛點</div><div><strong>ChannelDeco商機：</strong>在報價與溝通流程上強調透明化、階段確認，可作為差異化訴求，吸引曾被類似經驗困擾的潛在客戶</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <!-- 輕裝潢 NEW x3 -->
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@josh_stylehair</div><div class="post-date">本週 · 天花板抱怨</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">我真的很看不懂這輕鋼架天花板...這樣天花板就會被壓縮了也會有種壓迫感、重點真的滿醜的</div></div>
+      <div class="post-badges"><span class="badge">無奈妥協型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">436</span></div><div class="stat">💬 <span class="val">386</span></div><div class="stat">🔁 <span class="val">2</span></div><div class="stat">📤 <span class="val">48</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@josh_stylehair/post/DZfAZGkGln1" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>對「輕鋼架天花板」做法的視覺壓迫感與美感低落公開不滿，顯示輕裝潢族群對天花板工法選擇缺乏判斷依據，容易被工班慣性做法犧牲美感</div><div><strong>ChannelDeco商機：</strong>可在內容行銷中對比「輕裝潢天花板的正確做法」，主打「不犧牲美感的輕裝修」訴求</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@brian.cheng03</div><div class="post-date">本週 · 新竹求助（非服務區）</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">廣大的脆友們！求新竹裝潢救星...新竹縣竹東鎮...預算70-75萬...無印風</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">122</span></div><div class="stat">💬 <span class="val">115</span></div><div class="stat">🔁 <span class="val">1</span></div><div class="stat">📤 <span class="val">121</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@brian.cheng03/post/DV3TJUNlMqN" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>首次面對70-75萬預算的全屋輕裝潢，急需可信賴的設計師人選，反映預算有限族群在「找對的人」上的高焦慮</div><div><strong>ChannelDeco商機：</strong>新竹非現有服務區域，屬趨勢觀察案例而非直接轉換對象；但「無印風＋70-75萬輕裝潢」需求模式值得參考，未來擴點可作市場驗證</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="輕裝潢">
+      <div class="post-header"><div><div class="post-author">@ii_.crystal._ii</div><div class="post-date">本週 · 高雄二手屋</div></div><span class="post-kw kw-輕裝潢">輕裝潢</span></div>
+      <div class="post-content"><div class="trunc">買了一間二手空屋發現選家具比想像中還難...求廣大網友推薦高雄評價好的家具店或輕裝潢廠商</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">35</span></div><div class="stat">💬 <span class="val">46</span></div><div class="stat">🔁 <span class="val">0</span></div><div class="stat">📤 <span class="val">9</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@ii_.crystal._ii/post/DXqMofoE9nR" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>購入高雄二手空屋後在「選家具」與「找輕裝潢廠商」間舉棋不定，是局部換殼族典型決策困境</div><div><strong>ChannelDeco商機：</strong>高雄為核心服務區，且使用者明確求推薦輕裝潢廠商——屬高轉換潛力名單，適合留言區提供專業建議導流</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <!-- 空間佈置 NEW x3 -->
+    <div class="post-card" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@d_13sjie1491</div><div class="post-date">本週 · 租屋佛堂</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">想請問有沒有租在外面住套房的修行者都是怎麼自己佈置自己的小佛堂嗎？...床跟書桌都是在同一個空間</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">316</span></div><div class="stat">💬 <span class="val">169</span></div><div class="stat">🔁 <span class="val">0</span></div><div class="stat">📤 <span class="val">13</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@d_13sjie1491/post/DYtUmuck-R5" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>租屋套房空間有限，需在床/書桌與宗教信仰角落間找到共存方式，凸顯租屋族「小空間多功能佈置」的普遍困擾</div><div><strong>ChannelDeco商機：</strong>「品味租屋族」核心客群——可推廣小空間軟裝陳列顧問服務，協助租屋族在有限空間做出兼顧生活機能與個人需求的佈置方案</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@twhaohaoeat</div><div class="post-date">本週 · 育兒空間</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">各位爸爸媽媽有沒有可以用很久的育兒空間佈置可以參考呢</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">186</span></div><div class="stat">💬 <span class="val">83</span></div><div class="stat">🔁 <span class="val">0</span></div><div class="stat">📤 <span class="val">14</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@twhaohaoeat/post/DZRsBaRGcOg" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>詢問「可以用很久」的育兒空間佈置方案，反映新手父母在「育兒需求變化快、佈置卻想一次到位」間的矛盾焦慮</div><div><strong>ChannelDeco商機：</strong>可規劃「可成長式」軟裝佈置方案（家具可隨孩子成長調整），對應首購成家／換殼族中有育兒需求的客群</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置">
+      <div class="post-header"><div><div class="post-author">@chelsea0108</div><div class="post-date">本週 · 換尿布區</div></div><span class="post-kw kw-空間佈置">空間佈置</span></div>
+      <div class="post-content"><div class="trunc">最近看了好多佈置寶寶空間影片...想參考一下媽媽們佈置的非尿布檯的換尿布區域</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">76</span></div><div class="stat">💬 <span class="val">31</span></div><div class="stat">🔁 <span class="val">0</span></div><div class="stat">📤 <span class="val">65</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@chelsea0108/post/DW9dffjkr1_" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>參考大量影片後仍難以決定「非尿布檯」式換尿布區佈置方式，顯示新手父母在育兒空間規劃上資訊過載卻難以落地執行</div><div><strong>ChannelDeco商機：</strong>陳列擺拍／空間佈置服務可針對育兒族群推出「彈性育兒角」方案範例，降低決策成本</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <!-- 室內設計 NEW x3 -->
+    <div class="post-card featured" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@softstar79</div><div class="post-date">本週 · 陽台改造</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">請問這陽台空間可以怎麼改造</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">17,000</span></div><div class="stat">💬 <span class="val">961</span></div><div class="stat">🔁 <span class="val">115</span></div><div class="stat">📤 <span class="val">880</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@softstar79/post/DZwMlK2GRy9" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>陽台空間長期閒置卻不知如何改造利用，是台灣住宅常見的「畸零空間」痛點；本帖以17,000讚成為本週最高互動新增貼文，顯示「閒置空間活化」話題極具共鳴</div><div>⚡ 熱門留言區前五則幾乎全是幽默吐槽（「玩不膩的50嵐」「考慮找一隻老鼠教你做菜」），但留言串後段meta.ai自動回覆反而給出實際專業建議（半戶外洗衣晾衣＋收納茶水區）——「真建議排不進熱門留言」的反差，正是品牌帳號可趁機提供「真建議」搶占注意力的機會缺口</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言 Top 5</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@sexygirl_photographer <span class="likes">❤️ 31,000</span></div><div class="comment-text">對不起，但是….</div></div>
+          <div class="comment-item"><div class="comment-author">@6plus.5 <span class="likes">❤️ 19,000</span></div><div class="comment-text">考慮找一隻老鼠來教你做菜嗎</div></div>
+          <div class="comment-item"><div class="comment-author">@yuan_hong8589 <span class="likes">❤️ 8,000</span></div><div class="comment-text">絕對是貓房😍😍😍</div></div>
+          <div class="comment-item"><div class="comment-author">@linyiyi37 <span class="likes">❤️ 3,370</span></div><div class="comment-text">這才是屬於台灣人的風格</div></div>
+          <div class="comment-item"><div class="comment-author">@wang.shihjen <span class="likes">❤️ 2,018</span></div><div class="comment-text">玩不膩的50嵐</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@tinagm2024</div><div class="post-date">2026-6-14 · 燈光色溫</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">目前正在選客廳的燈光色溫，設計師建議3000-3500K...</div></div>
+      <div class="post-badges"><span class="badge">選擇困難型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">500</span></div><div class="stat">💬 <span class="val">158</span></div><div class="stat">🔁 <span class="val">29</span></div><div class="stat">📤 <span class="val">372</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@tinagm2024/post/DZkKgZhmqii" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>客廳燈光色溫該選3000K還是3500K，是裝潢決策中常見卻又難以單靠網路意見定案的「細節選擇困難」，顯示屋主對燈光專業知識的渴求遠高於想像</div><div><strong>ChannelDeco商機：</strong>燈光規劃為軟裝陳列的關鍵環節，可主打「依空間情境客製燈光顧問」服務，精準對應此類「選擇困難但重視細節品質」的客群</div></div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)"><span>💬 熱門留言（4則，第5則待補充）</span><span class="arrow">▼</span></button>
+        <div class="comments-list">
+          <div class="comment-item"><div class="comment-author">@gtry5656 <span class="likes">❤️ 844</span></div><div class="comment-text">全室3000K路過，確實是偏昏黃的色調...但燈光打對了，其實生活上完全不會有困擾</div></div>
+          <div class="comment-item"><div class="comment-author">@itrainyourmom <span class="likes">❤️ 447</span></div><div class="comment-text">推薦Philips WiZ全彩燈泡，可隨時切換色溫解決選擇困難</div></div>
+          <div class="comment-item"><div class="comment-author">@hhhhh_ed <span class="likes">❤️ 237</span></div><div class="comment-text">（室內設計師日常）詳細燈光科學解說：見光不見燈是較推薦的光環境狀態</div></div>
+          <div class="comment-item"><div class="comment-author">@infaicheong</div><div class="comment-text">早期劣質LED盛行時才有藍光問題</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="室內設計">
+      <div class="post-header"><div><div class="post-author">@zzz02.16</div><div class="post-date">本週 · 首購16坪</div></div><span class="post-kw kw-室內設計">室內設計</span></div>
+      <div class="post-content"><div class="trunc">小弟我第一次買房子...室內大概16坪...裝修的預算大概在10-20萬...請問還有有機會嗎 有厲害的設計師推薦或自薦嗎</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">366</span></div><div class="stat">💬 <span class="val">500</span></div><div class="stat">🔁 <span class="val">22</span></div><div class="stat">📤 <span class="val">402</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@zzz02.16/post/DZm79QDmhSi" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>首購族16坪老屋、預算僅10-20萬，急需「厲害設計師推薦或自薦」，反映小宅低預算族群在裝修資源資訊取得上的高焦慮</div><div><strong>ChannelDeco商機：</strong>典型「首購成家小白」客群，預算區間與「輕裝修＋軟裝設計」服務高度吻合，適合在留言區主動提供諮詢入口</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <!-- 裝潢後悔 NEW x1 -->
+    <div class="post-card featured" data-kw="裝潢後悔">
+      <div class="post-header"><div><div class="post-author">@a.sushi.home</div><div class="post-date">本週 · 浴室設計</div></div><span class="post-kw kw-裝潢後悔">裝潢後悔</span></div>
+      <div class="post-content"><div class="trunc">淋浴間做半牆，沒做玻璃門...省時間省錢通風好看</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">10,000</span></div><div class="stat">💬 <span class="val">125</span></div><div class="stat">🔁 <span class="val">306</span></div><div class="stat">📤 <span class="val">2,616</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@a.sushi.home/post/DSZjAiAEZeZ" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>分享「淋浴間半牆不做玻璃門」省錢、省時、好清潔的實際心得，反向回應大眾對「裝潢後悔」的恐懼——示範「做對選擇」也能引發高共鳴（約10,000讚）</div><div><strong>ChannelDeco商機：</strong>可作為「不後悔裝潢」系列內容素材，整理「裝潢後悔／不後悔」的浴室設計清單，強化顧問諮詢的專業形象</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <!-- 寵物宅 NEW x2 -->
+    <div class="post-card" data-kw="寵物宅">
+      <div class="post-header"><div><div class="post-author">@vica__0330</div><div class="post-date">本週 · 貓宅請益</div></div><span class="post-kw kw-寵物宅">寵物宅</span></div>
+      <div class="post-content"><div class="trunc">裝潢小白請益🙏...家裡有1貓🐈...有沒有那種做完會覺得很值得的項目</div></div>
+      <div class="post-badges"><span class="badge">焦慮求助型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">1,316</span></div><div class="stat">💬 <span class="val">360</span></div><div class="stat">🔁 <span class="val">199</span></div><div class="stat">📤 <span class="val">925</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@vica__0330/post/DUuvYsGj5ip" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>家中養貓的屋主對「裝潢後會覺得值得的項目」感到不確定，急需有經驗者建議，顯示寵物宅族群在裝修決策上缺乏專屬指引</div><div><strong>ChannelDeco商機：</strong>可規劃「寵物友善軟裝清單」作為長輩居家照護族／寵物宅族群的差異化服務切角</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="寵物宅">
+      <div class="post-header"><div><div class="post-author">@ruilei_hong</div><div class="post-date">本週 · 貓宅職人</div></div><span class="post-kw kw-寵物宅">寵物宅</span></div>
+      <div class="post-content"><div class="trunc">貓友善設計7點建議：書櫃跳台、貓抓布、隱藏式貓砂櫃、貓洞、隱形紗窗等</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">36</span></div><div class="stat">💬 <span class="val">3</span></div><div class="stat">🔁 <span class="val">0</span></div><div class="stat">📤 <span class="val">21</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@ruilei_hong/post/DVdrggJk9bb" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>雖然互動數不高（36❤️），但提供完整7點專業貓友善設計建議，顯示寵物宅設計知識仍多由小眾職人帳號零散提供，缺乏整合性資源</div><div><strong>ChannelDeco商機：</strong>可整合此類專業知識製作「寵物宅軟裝懶人包」內容，搶占目前競爭較少的寵物友善設計利基市場</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <!-- 空間佈置靈感 NEW x2 -->
+    <div class="post-card" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@cookieyeh</div><div class="post-date">本週 · 31坪四房</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">上次分享了家裡衣櫃...這次再度附上我家赤裸裸的客廳...我家四房，室內大概31坪</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">811</span></div><div class="stat">💬 <span class="val">47</span></div><div class="stat">🔁 <span class="val">6</span></div><div class="stat">📤 <span class="val">40</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@cookieyeh" target="_blank">🔗 原文連結 (個人頁)</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>分享自家「赤裸裸的客廳」真實佈置現況，呼應大眾對「精美佈置範例與現實生活落差」的好奇與共鳴</div><div><strong>ChannelDeco商機：</strong>真實感軟裝案例分享是建立信任的有效素材，可規劃「真實入住生活感」系列內容對比過度修飾的示範空間</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+
+    <div class="post-card" data-kw="空間佈置靈感">
+      <div class="post-header"><div><div class="post-author">@thelifereorganizer</div><div class="post-date">本週 · 軟裝心法</div></div><span class="post-kw kw-空間佈置靈感">空間佈置靈感</span></div>
+      <div class="post-content"><div class="trunc">不要砸錢裝潢，只靠家居佈置有可能辦到嗎？可以，但我自己在搬過三個房子後有幾個經驗分享...</div></div>
+      <div class="post-badges"><span class="badge">理性建議型</span></div>
+      <div class="post-stats"><div class="stat">❤️ <span class="val">292</span></div><div class="stat">💬 <span class="val">22</span></div><div class="stat">🔁 <span class="val">8</span></div><div class="stat">📤 <span class="val">116</span></div></div>
+      <div class="post-link"><a href="https://www.threads.com/@thelifereorganizer/post/DZyYx5tE2Ro" target="_blank">🔗 原文連結</a></div>
+      <div class="post-analysis"><div class="al">🔍 透視分析</div><div><strong>核心痛點：</strong>分享「不砸錢裝潢、只靠佈置」搬過三次家的實際心得，直擊「想改善居住空間卻不想／不能大裝修」的核心需求</div><div><strong>ChannelDeco商機：</strong>與ChannelDeco「輕裝修＋軟裝設計」服務主張高度吻合，可直接引用此類觀點作為服務理念佐證，甚至邀請合作或轉發互動</div></div>
+      <div class="comments-section">
+        <div class="comments-toggle" style="cursor:default;color:var(--text-light)"><span>🔄 留言將於下次更新補充</span></div>
+      </div>
+    </div>
+    <!-- ▲ 2026-6-22 新增結束 ▲ -->
+
+  </div><!-- end posts-grid -->
+
+
+  <!-- Strategy -->
+  <div class="strategy-box">
+    <h3>🏢 ChannelDeco 伽宜諾 品牌策略專區</h3>
+    <div class="strategy-grid">
+      <div class="si"><h4>📍 本週社群關鍵信號（2026-6-22）</h4><p>① @softstar79「陽台空間怎麼改造」（17,000讚，本週最高互動新增帖）——熱門留言區幾乎全是幽默吐槽，真正實用建議反而被meta.ai自動回覆給出（半戶外洗衣晾衣＋收納茶水區），證明「畸零空間活化」話題量極大但專業建議供給嚴重不足，是品牌帳號搶占注意力的機會缺口<br>② @a.sushi.home「淋浴間做半牆不做玻璃門」（10,000讚）——罕見以「裝潢後悔」關鍵字搜出的正向心得分享，說明「不後悔裝潢」「做對選擇」的內容同樣具高傳播力，可平衡目前焦慮／抱怨型內容過多的調性<br>③ @brian.cheng03「新竹求裝潢救星」（70-75萬預算/115留言）——雖非現有服務區，但「無印風＋70-75萬輕裝潢」需求模式具市場驗證參考價值，建議納入未來擴點觀察名單<br>④ 本週新增17則中「選擇困難型」占比明顯偏高（陽台改造、燈光色溫、租屋佛堂佈置、育兒空間、換尿布區等7則），顯示「不知道怎麼選」已超越「不知道怎麼做」成為社群討論主軸，顧問諮詢服務的「幫你決定」價值主張更具吸引力</p></div>
+      <div class="si"><h4>🎯 建議本週發文方向</h4><p>① 在@softstar79留言區搶占「真建議」缺口——以顧問身分提供具體陽台活化方案（半戶外洗衣＋收納茶水區延伸），對比留言區的玩笑回應建立專業差異化<br>② 製作「裝潢不後悔清單」系列貼文——參考@a.sushi.home心得（半牆淋浴間），蒐集3-5個「做對的選擇」案例，平衡品牌過去以「後悔／焦慮」為主的內容調性，呼應理性建議型聲量上升<br>③ 針對本週大量「選擇困難型」貼文（陽台改造、燈光色溫、育兒空間佈置等）推出「3分鐘幫你做決定」短內容系列，直接示範顧問諮詢「降低決策成本」的核心價值<br>④ 持續觀察@brian.cheng03新竹案例所反映的「無印風＋70-75萬」需求區間，作為未來服務地區擴點或加開無印風方案包的市場依據</p></div>
+      <div class="si"><h4>🌍 服務地區商機提醒</h4><p>🔴 高優先：@qiwen1011「新竹輕裝潢推薦」（210讚/102留言）——明確詢問廠商推薦，ChannelDeco服務含北部，可直接留言接觸此精準詢問客<br>🔴 高優先：@cheche_ou2000「交屋前裝潢建議」（186讚/74留言，2026-6-12）——準新屋主主動詢問，是最高轉換率的顧問服務接觸時機<br>🟡 中優先：@linwanjean「裝潢幾年後悔清單」（530讚/1,084分享）——分享量極高代表大量二次傳播，ChannelDeco留言可觸及原文之外的廣泛受眾<br>🟡 中優先：@t.o__home（2,219讚/411分享）——主動分享軟裝美學內容，可互動或轉發建立北部軟裝社群連結</p></div>
+      <div class="si"><h4>👥 目標受眾對應</h4><p>🔑 裝潢前焦慮族 → @jimmychang72（44,000讚）、@cheche_ou2000（交屋前）、@linwanjean（1,084分享）——「預防後悔的顧問服務」是最強轉換訴求<br>🔑 奶油風住戶再升級 → @w.home.select（52萬瀏覽/326留言）——住進去幾年後有更新空間需求，是「入住後軟裝服務」的精準市場<br>🔑 慢慢佈置哲學族 → @lulz5ec（7,767讚）、@hejjc77（1,096讚）——認同「慢慢來」節奏，接受「分期規劃軟裝」服務模式<br>🔑 從零開始租屋族 → @lizys_insta（557讚/130留言）、@e7888_iamu（614讚/149留言）——選物茫然、配色困惑，是「入門諮詢服務」的初次客戶來源<br>🔑 美感分享受眾 → @t.o__home（2,219讚/411分享）——對空間美學有持續興趣，長期種草後轉為正式客戶</p></div>
+
+      <div class="si" style="grid-column:1/-1;border-left:4px solid #F59E0B;background:rgba(245,158,11,0.08)"><h4>🏷️ ChannelDeco 官方帳號本週留言行銷紀錄</h4>
+        <p>本週發現 <strong>@channel.deco</strong> 已在以下2則貼文主動留言導流（持續執行）：</p>
+        <ul style="margin:6px 0 0 18px;line-height:2">
+          <li><strong>@robert.19870329</strong>（高雄設計師推薦帖，2025-8-2）：「我們是高雄的軟裝設計工作室🙋‍♂️歡迎聊聊」 → <a href="https://www.threads.com/@channel.deco/post/DM2eOAty3nV" target="_blank">查看留言</a></li>
+          <li><strong>@chengyitang</strong>（小坪數翻新帖，2026-3-2）：「歡迎跟我們聊聊🙋‍♂️我們擅長『輕裝潢+軟裝設計』來規劃小坪數的空間唷」 → <a href="https://www.threads.com/@channel.deco/post/DVXtRYQkoZc" target="_blank">查看留言</a></li>
+        </ul>
+        <p style="margin-top:8px">⚡ 本週新增精準接觸機會：@softstar79（17,000讚陽台改造，留言區缺乏專業建議）、@vica__0330（裝潢小白養貓求建議，1,316讚）、@zzz02.16（首購16坪求設計師推薦，500留言）、@ii_.crystal._ii（高雄二手屋求輕裝潢廠商推薦）——建議這4則帖優先安排ChannelDeco顧問留言佈局。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let curKw='all';
+function filterKw(kw,el){curKw=kw;document.querySelectorAll('.cs').forEach(c=>c.classList.remove('active'));el.classList.add('active');document.querySelectorAll('.post-card').forEach(c=>{c.style.display=(kw==='all'||c.dataset.kw===kw)?'flex':'none'})}
+function toggleComments(btn){const list=btn.nextElementSibling;btn.classList.toggle('open');list.classList.toggle('open')}
+</script>
+</body>
+</html>
