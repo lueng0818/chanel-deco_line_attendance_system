@@ -1,11 +1,12 @@
 const api = {
+  base: (window.CHANNELDECO_CONFIG?.apiBase || "").replace(/\/$/, ""),
   async get(path) {
-    const response = await fetch(path);
+    const response = await fetch(`${this.base}${path}`);
     if (!response.ok) throw new Error(await response.text());
     return response.json();
   },
   async send(path, method, body) {
-    const response = await fetch(path, {
+    const response = await fetch(`${this.base}${path}`, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
@@ -405,7 +406,7 @@ function bindEvents() {
   $("#sendReminderBtn").addEventListener("click", () => showToast("LINE 推播：上午 09:10 尚未打卡，請開啟 Rich Menu 完成上班打卡。"));
   $("#exportTodayBtn").addEventListener("click", () => {
     if (state.usingBackend) {
-      window.location.href = "/api/attendance.csv";
+      window.location.href = `${api.base}/api/attendance.csv`;
       return;
     }
     exportCsv("channeldeco_today_attendance.csv", [["員工", "部門", "班別", "打卡時間", "類型", "狀態", "地點"], ...state.attendance.map(row => [row.employee_name, row.department, row.shift_name, formatDateTime(row.punched_at), labelPunch(row.punch_type), labelStatus(row.status), row.location_name])]);
